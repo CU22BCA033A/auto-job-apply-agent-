@@ -1,0 +1,15 @@
+<!doctype html><title>Security Engineer</title><h1>Security Engineer</h1><a id="open" href="#" onclick="setTimeout(()=>{document.getElementById('app').hidden=false},700);this.remove();return false">Apply for this Job</a>
+<div id="app" hidden>
+<div><p>Autofill from resume</p><input type="file" name="autofill" id="autofill"></div>
+<div class="p1"><div><label class="_label_1" for="_systemfield_name">Name *</label><input id="_systemfield_name" name="_systemfield_name" required></div>
+<div><label class="_label_1" for="_systemfield_email">Email *</label><input id="_systemfield_email" type="email" required></div>
+<div><label class="_label_1" for="_systemfield_resume">Resume *</label><input id="_systemfield_resume" type="file" style="display:none"></div>
+<div><label class="_label_1">Do you have any active backlogs? *</label><div><button type="button">Yes</button><button type="button">No</button><input type="checkbox" style="opacity:0;width:0;height:0" tabindex="-1"></div></div>
+<button type="button" id="next">Continue</button></div>
+<div class="p2" hidden><div><label for="t">12th percentage *</label><input id="t" type="number" required></div>
+<div><label for="ctc">Expected CTC (LPA) *</label><input id="ctc" type="number" step="any" required></div>
+<div><label for="inr">Expected salary in INR per year *</label><input id="inr" type="number" required></div>
+<div><label for="g">Highest qualification level *</label><select id="g" required><option value="">Select</option><option>Diploma</option><option>Bachelor's</option></select></div><button type="button" id="send">Submit Application</button></div></div>
+<script>let b;document.querySelectorAll('.p1 div div button').forEach(x=>x.onclick=()=>{b=x.textContent;document.querySelectorAll('.p1 div div button').forEach(y=>y.setAttribute('aria-pressed',y===x))});
+const q=s=>document.querySelector(s);q('#next').onclick=()=>{q('.p1').hidden=true;q('.p2').hidden=false};
+q('#send').onclick=async()=>{await fetch('/sent',{method:'POST',body:JSON.stringify({name:q('#_systemfield_name').value,email:q('#_systemfield_email').value,resume:q('#_systemfield_resume').files[0]?.name,autofill:q('#autofill').files.length,backlogs:b,twelfth:q('#t').value,ctc:q('#ctc').value,inr:q('#inr').value,level:q('#g').value})});q('#app').textContent='Your application was successfully submitted.'}</script>

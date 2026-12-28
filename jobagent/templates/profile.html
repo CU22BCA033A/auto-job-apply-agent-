@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% macro field(name, text, value, type='text') %}<div><label for="{{ name }}">{{ text }}</label><input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none }}" {{ 'step=any' if type=='number' }}></div>{% endmacro %}
+{% macro area(name, text, value, rows, hint='') %}<label for="{{ name }}">{{ text }}</label>{% if hint %}<div class="soft">{{ hint }}</div>{% endif %}<textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}">{{ value }}</textarea>{% endmacro %}
+{% block body %}
+<h1>My details</h1><p class="soft">Kept only on this computer. Forms and resumes use exactly what is written here, so please check it once and press Save.</p>
+{% if missing %}<div class="note">Still needed: {{ missing|join(', ') }}.</div>{% endif %}
+<details class="card"><summary>Load a profile.json file</summary><p class="soft">This replaces what is below.</p><form method="post" action="/profile/import" enctype="multipart/form-data"><input type="file" name="file" accept=".json" required aria-label="profile.json file"><p><button>Load</button></p></form></details>
+<form method="post">
+<div class="card"><h2>About you</h2><div class="two">
+{{ field('first_name','First name',p.first_name) }}{{ field('last_name','Last name',p.last_name) }}{{ field('email','Email',p.email,'email') }}{{ field('phone','Phone',p.phone,'tel') }}
+{{ field('city','City',p.city) }}{{ field('state','State',p.state) }}{{ field('country','Country',p.country) }}
+{{ field('linkedin','LinkedIn link',p.links.linkedin) }}{{ field('github','GitHub link',p.links.github) }}{{ field('portfolio','Portfolio link',p.links.portfolio) }}</div></div>
+<div class="card"><h2>Jobs you want</h2>
+{{ area('roles','Job titles, one per line',p.preferences.roles|join('\n'),6) }}{{ area('locations','Places, one per line',p.preferences.locations|join('\n'),3,'Write India to include every Indian city.') }}
+<div class="two">{{ field('max_experience_years','Most years of experience a job may ask for',p.preferences.max_experience_years,'number') }}{{ field('min_salary_lpa','Lowest pay in LPA',p.preferences.min_salary_lpa,'number') }}</div>
+<label class="tick"><input type="checkbox" name="remote" {{ 'checked' if p.preferences.remote }}> Remote jobs</label>
+<label class="tick"><input type="checkbox" name="internships" {{ 'checked' if p.preferences.internships }}> Internships</label>
+<label class="tick"><input type="checkbox" name="prefer_full_time" {{ 'checked' if p.preferences.prefer_full_time }}> Rank full-time jobs above internships</label>
+{{ area('avoid_companies','Companies to avoid, one per line',p.preferences.avoid_companies|join('\n'),2) }}</div>
+<div class="card"><h2>Answers for forms</h2><p class="soft">Leave one empty and I will ask when a form needs it.</p>
+{% for q,a in p.answers.items() %}<input type="hidden" name="question" value="{{ q }}"><label for="ans{{ loop.index }}">{{ q }}</label><input id="ans{{ loop.index }}" name="answer" value="{{ a if a is not none }}">{% endfor %}
+<div class="two"><div><label for="nq">Another question</label><input id="nq" name="question"></div><div><label for="na">Its answer</label><input id="na" name="answer"></div></div></div>
+<div class="card"><h2>Resume</h2>{{ field('headline','Headline',p.headline) }}{{ area('summary','Summary',p.summary,6) }}
+{{ area('skills','Skills',skills,8,'One group per line, as in Tools: Splunk, Nmap') }}
+{{ area('experience','Experience',experience,14,'First line: title | company | location | start | end. Then one line per point, starting with a dash.') }}
+{{ area('projects','Projects',projects,18,'First line: name | link. Then one line per point, starting with a dash.') }}
+{{ area('education','Education',education,3,'degree | school | location | start | end | score') }}
+{{ area('certifications','Certifications, one per line',p.certifications|join('\n'),6) }}</div>
+<button class="go">Save, these details are right</button></form>
+<p class="soft">Resumes are saved in {{ folder }}</p>{% endblock %}

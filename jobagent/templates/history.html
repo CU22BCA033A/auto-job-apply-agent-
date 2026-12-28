@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block body %}
+<div class="row" style="justify-content:space-between"><h1>Applied ({{ applied|length }})</h1><a class="btn" href="/applications.xlsx">Download spreadsheet</a></div>
+{% if applied %}<p class="soft">{% for st in stages %}{% set n=applied|selectattr('stage','equalto',st)|list|length %}{% if n %}{{ st }}: {{ n }}&nbsp;&nbsp; {% endif %}{% endfor %}</p>{% endif %}
+{% for j in applied %}<div class="card" id="job{{ j.id }}"><div class="row top"><div><h2>{{ j.company }}</h2><div>{{ j.title }}</div>
+<div class="soft">{{ j.location or 'Location not stated' }} · applied {{ j.applied_at.replace('T',' ')[:16] }} · match {{ j.score }} · from {{ j.source }}</div><div class="soft">{{ j.note }}</div></div></div>
+<form method="post" action="/jobs/{{ j.id }}/track"><div class="two"><div><label for="st{{ j.id }}">Stage</label><select id="st{{ j.id }}" name="stage">{% for st in stages %}<option {{ 'selected' if st==j.stage }}>{{ st }}</option>{% endfor %}</select></div>
+<div><label for="no{{ j.id }}">Notes</label><input id="no{{ j.id }}" name="notes" value="{{ j.notes }}" placeholder="Interview date, contact person"></div></div>
+<div class="row" style="margin-top:12px"><button>Save</button>{% if j.resume %}<a class="btn" href="/jobs/{{ j.id }}/resume" target="_blank">Resume used</a>{% endif %}<a class="btn" href="{{ j.url }}" target="_blank" rel="noopener noreferrer">View job</a></div></form></div>
+{% else %}<div class="card">Nothing yet. Press Apply on a job to start.</div>{% endfor %}
+<h1>Left out</h1><div class="card">{% if other %}<table><tr><th>Job</th><th>Why</th><th></th></tr>
+{% for j in other %}<tr><td><a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">{{ j.title }}</a><br><span class="soft">{{ j.company }}</span></td>
+<td class="soft">{{ j.note or j.analysis.blockers|join('. ') or 'Match of ' ~ j.score }}</td><td><form method="post" action="/jobs/{{ j.id }}/restore"><button>Bring back</button></form></td></tr>{% endfor %}</table>{% else %}Nothing here.{% endif %}</div>
+{% endblock %}

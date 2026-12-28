@@ -1,0 +1,17 @@
+# Personal data never belongs in this public repository.
+profile.json
+settings.json
+*.db
+*.db-*
+resumes/
+inbox/
+*.pdf
+*.docx
+*.csv
+*.xlsx
+.env
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

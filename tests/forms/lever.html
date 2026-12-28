@@ -1,0 +1,12 @@
+<!doctype html><title>VAPT Analyst</title><h1>VAPT Analyst</h1><form onsubmit="return go(event)">
+<ul><li class="application-question"><label><div class="application-label">Resume/CV <span class="required">✱</span></div><div class="application-field"><a>ATTACH RESUME/CV</a><input id="resume-upload-input" name="resume" type="file" style="opacity:0;width:1px;height:1px"></div></label></li>
+<li class="application-question"><label><div class="application-label">Full name<span class="required">✱</span></div><div><input name="name" required></div></label></li>
+<li class="application-question"><label><div class="application-label">Email<span class="required">✱</span></div><div><input name="email" type="email" required></div></label></li>
+<li class="application-question"><label><div class="application-label">Phone</div><div><input name="phone"></div></label></li>
+<li class="application-question"><label><div class="application-label">Current company</div><div><input name="org"></div></label></li>
+<li class="application-question custom-question"><div class="application-label"><div class="text">Are you authorized to work in the United States?<span class="required">✱</span></div></div><div class="application-field"><ul><li><label><input type="radio" name="cards[0]" value="Yes" required>Yes</label></li><li><label><input type="radio" name="cards[0]" value="No" required>No</label></li></ul></div></li>
+<li class="application-question"><label><input type="checkbox" name="consent" required> I agree to the privacy policy</label></li></ul>
+<div data-captcha hidden style="width:300px;height:78px">I am not a robot</div>
+<button type="submit">Submit application</button></form>
+<script>if(location.search.includes('captcha'))document.querySelector('[data-captcha]').hidden=false;
+async function go(e){e.preventDefault();const d=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.name||v]));await fetch('/sent',{method:'POST',body:JSON.stringify(d)});if(!location.search.includes('silent'))location.href='/thanks'}</script>

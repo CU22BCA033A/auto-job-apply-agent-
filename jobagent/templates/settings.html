@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block body %}<h1>Settings</h1>
+<form method="post"><div class="card">
+<div class="two"><div><label for="h">Search every how many hours</label><input id="h" name="search_every_hours" type="number" min="1" max="168" value="{{ s.search_every_hours }}"></div>
+<div><label for="m">Show jobs from this match score</label><input id="m" name="min_score" type="number" min="0" max="100" value="{{ s.min_score }}"></div></div>
+<label class="tick"><input type="checkbox" name="stop_before_submit" {{ 'checked' if s.stop_before_submit }}> Fill in forms, but let me press the final submit button myself</label></div>
+<div class="card"><h2>Adzuna (free, adds many Indian job sites)</h2><p class="soft">Make a free key at <a href="https://developer.adzuna.com/" target="_blank" rel="noopener">developer.adzuna.com</a> and paste it here.</p>
+<div class="two"><div><label for="ai">App ID</label><input id="ai" name="adzuna_app_id" value="{{ s.adzuna_app_id }}"></div><div><label for="ak">App key</label><input id="ak" name="adzuna_app_key" type="password" autocomplete="off" value="{{ s.adzuna_app_key }}"></div></div></div>
+<div class="card"><h2>Company job boards</h2><p class="soft">Boards of jobs you add yourself are added here automatically.</p>
+{% for kind,boards in s.boards.items() %}<label for="b{{ kind }}">{{ kind|capitalize }}</label><textarea id="b{{ kind }}" name="boards_{{ kind }}" rows="2">{{ boards|join(', ') }}</textarea>{% endfor %}
+<label for="off">Switched off, because the board no longer exists</label><textarea id="off" name="boards_off" rows="2">{{ s.boards_off|join(', ') }}</textarea></div>
+<button class="go">Save</button></form>
+{% if last.get('report') %}<h1>Last search</h1><div class="card"><table><tr><th>Source</th><th>Jobs</th><th>Problem</th></tr>{% for r in last.report %}<tr><td>{{ r.source }}</td><td>{{ r.found }}</td><td>{{ 'Board not found, now switched off' if r.error=='gone' else r.error }}</td></tr>{% endfor %}</table></div>{% endif %}
+<p class="soft">Everything is stored in {{ folder }}</p>{% endblock %}

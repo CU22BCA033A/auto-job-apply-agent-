@@ -1,0 +1,23 @@
+<!doctype html><title>SOC Analyst</title><h1>SOC Analyst at Acme</h1><p>Thank you for your interest in Acme.</p>
+<form id="f" onsubmit="return go(event)">
+<div class="field"><label for="first_name">First Name *</label><input id="first_name" aria-required="true"></div>
+<div class="field"><label for="last_name">Last Name *</label><input id="last_name" aria-required="true"></div>
+<div class="field"><label for="email">Email *</label><input id="email" aria-required="true"></div>
+<div class="field"><label for="phone">Phone *</label><input id="phone" type="tel" aria-required="true"></div>
+<div role="group" aria-labelledby="rl"><div id="rl">Resume/CV *</div><button type="button">Attach</button><input id="resume" type="file" style="position:absolute;width:1px;height:1px;opacity:0"></div>
+<div role="group" aria-labelledby="cl"><div id="cl">Cover Letter</div><input id="cover_letter" type="file" style="position:absolute;width:1px;height:1px;opacity:0"></div>
+<div class="field-wrapper"><label for="question_1">LinkedIn Profile</label><input id="question_1"></div>
+<div class="field-wrapper"><label for="question_2" id="q2l">Are you willing to relocate? *</label>
+ <div class="select__control"><div class="select__value"></div><input id="question_2" role="combobox" aria-required="true" autocomplete="off"></div><div id="menu" hidden><div role="option">Yes</div><div role="option">No</div></div></div>
+<div class="field-wrapper"><label for="question_3">What is your father's name?</label><input id="question_3"></div>
+<div class="field-wrapper"><label for="question_4">What is your notice period? *</label><input id="question_4" aria-required="true"></div>
+<fieldset><legend>Have you worked at Acme before? *</legend><label><input type="radio" name="w" value="1">Yes</label><label><input type="radio" name="w" value="0">No</label></fieldset>
+<button type="submit">Submit application</button></form>
+<script>
+const c=document.getElementById('question_2'),m=document.getElementById('menu');
+c.onclick=()=>m.hidden=false;c.onkeydown=e=>{if(e.key==='Escape')m.hidden=true};
+m.querySelectorAll('[role=option]').forEach(o=>o.onclick=()=>{const v=document.querySelector('.select__value');v.className='select__single-value';v.textContent=o.textContent;m.hidden=true});
+async function go(e){e.preventDefault();const f=document.getElementById('resume').files[0];
+ const d={first:first_name.value,last:last_name.value,email:email.value,phone:phone.value,linkedin:question_1.value,relocate:(document.querySelector('.select__single-value')||{}).textContent,father:question_3.value,notice:question_4.value,worked:(document.querySelector('[name=w]:checked')||{}).value,resume:f&&f.name,cover:document.getElementById('cover_letter').files.length};
+ await fetch('/sent',{method:'POST',body:JSON.stringify(d)});setTimeout(()=>{document.body.innerHTML='<h1>Thank you for applying.</h1>'},400)}
+</script>

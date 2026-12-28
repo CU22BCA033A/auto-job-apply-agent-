@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% macro act(job, name, text, cls='') %}<form method="post" action="/jobs/{{ job.id }}/{{ name }}"><button class="{{ cls }}">{{ text }}</button></form>{% endmacro %}
+{% macro links(job) %}<a class="btn" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View job</a>
+{% if job.resume %}<a class="btn" href="/jobs/{{ job.id }}/resume" target="_blank">View resume</a>{% endif %}{% endmacro %}
+{% block body %}
+{% if active %}<h1>In progress</h1>
+{% for job in active %}<div class="card" id="job{{ job.id }}">
+<h2>{{ job.title }}</h2><div class="soft">{{ job.company }} · {{ job.location or 'Location not stated' }}</div>
+{% if job.status in ('queued','applying') %}<p>{{ 'Waiting for its turn.' if job.status=='queued' else 'Filling in the form now. Please leave the browser window open.' }}</p>
+{% else %}<div class="note">{{ job.note }}</div>{% endif %}
+{% if job.status=='needs_answers' %}
+<form method="post" action="/jobs/{{ job.id }}/answers">
+{% for q in job.questions %}{% set i=loop.index0 %}
+{% if q.options %}<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:14px;margin-top:12px">{{ q.label }}</legend>
+{% if q.options|length > 8 %}<select name="a{{ i }}" aria-label="{{ q.label }}"><option value="">Choose</option>{% for o in q.options %}<option>{{ o }}</option>{% endfor %}</select>
+{% elif q.type in ('checkbox','radio') %}<label class="tick"><input type="checkbox" name="a{{ i }}" value="yes"> Tick this box for me</label>
+{% else %}{% for o in q.options %}<label class="tick"><input type="{{ 'checkbox' if q.type=='checkboxes' else 'radio' }}" name="a{{ i }}" value="{{ o }}"> {{ o }}</label>{% endfor %}{% endif %}</fieldset>
+{% else %}<label for="q{{ job.id }}_{{ i }}">{{ q.label }}</label>
+{% if q.type=='textarea' %}<textarea id="q{{ job.id }}_{{ i }}" name="a{{ i }}" rows="4"></textarea>{% else %}<input id="q{{ job.id }}_{{ i }}" name="a{{ i }}" {% if q.type in ('date','number') %}type="{{ q.type }}" step="any"{% endif %}>{% endif %}{% endif %}
+<label class="tick soft"><input type="checkbox" name="keep{{ i }}" {{ 'checked' if q.type!='textarea' }}> Use this answer for other jobs too</label>
+{% endfor %}
+<p><button class="go">Save and continue applying</button></p></form>{% endif %}
+<div class="row" style="margin-top:10px">{{ links(job) }}
+{% if job.status in ('needs_you','check','failed') %}{{ act(job,'apply','Try again') }}{% endif %}
+{% if job.status not in ('queued','applying') %}{{ act(job,'done','I applied') }}{% endif %}
+{% if job.status!='applying' %}{{ act(job,'skip','Skip') }}{% endif %}</div></div>{% endfor %}{% endif %}
+
+<div class="row" style="justify-content:space-between;margin-top:20px"><h1 style="margin:0">Waiting for your OK</h1>
+<div class="row"><form method="post" action="/open-folder"><button>Open resume folder</button></form>
+<form method="post" action="/search"><button {{ 'disabled' if searching }}>{{ 'Searching…' if searching else 'Search now' }}</button></form></div></div>
+<p class="soft">{% if last.get('at') %}Last search {{ last.at.replace('T',' ')[:16] }}: looked at {{ last.seen }} jobs, {{ last.new }} new for you.{% else %}The first search takes a few minutes.{% endif %}</p>
+{% for job in jobs %}<div class="card" id="job{{ job.id }}">
+<div class="row top"><div><h2>{{ job.title }}</h2><div class="soft">{{ job.company }} · {{ job.location or 'Location not stated' }}{% if job.posted %} · posted {{ job.posted }}{% endif %} · from {{ job.source }}</div></div>
+<div class="score">{{ job.score }}<small>match of 100</small></div></div>
+{% for w in job.analysis.warnings + job.analysis.blockers %}<div class="note">{{ w }}</div>{% endfor %}
+<ul class="soft">{% for r in job.analysis.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+{% if job.analysis.matched %}<div class="chips">{% for t in job.analysis.matched[:12] %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% endif %}
+{% if job.analysis.missing %}<p class="soft">Not in your resume, so I left them out: {{ job.analysis.missing[:10]|join(', ') }}. If you do know one, add it in My details.</p>{% endif %}
+<div class="row">{{ act(job,'apply','Apply','go') }}{{ links(job) }}{{ act(job,'skip','Skip') }}</div></div>
+{% else %}<div class="card">No jobs are waiting. The agent keeps searching while your computer is on.</div>{% endfor %}
+
+<details class="card"><summary>Add a job you found yourself</summary>
+<form method="post" action="/add"><label for="url">Link to the job</label><input id="url" name="url" type="url" required placeholder="https://">
+<p class="soft">For LinkedIn, Naukri and Indeed, also fill in the rest, because those sites block programs.</p>
+<div class="two"><div><label for="t">Job title</label><input id="t" name="title"></div><div><label for="c">Company</label><input id="c" name="company"></div><div><label for="l">Location</label><input id="l" name="location"></div></div>
+<label for="d">Job description</label><textarea id="d" name="description" rows="5"></textarea><p><button class="go">Add job</button></p></form>
+<form method="post" action="/add" enctype="multipart/form-data"><label for="s">Or load a shortlist file (.csv)</label><input id="s" type="file" name="shortlist" accept=".csv" required><p><button>Load shortlist</button></p></form></details>
+<script>
+// Reload when something changed, unless you are in the middle of typing.
+let mark, ready;
+async function look(){
+  try{const s=await (await fetch('/api/status')).json();
+    if(mark!==undefined&&s.mark!==mark){
+      const typing=document.activeElement.matches('input,textarea,select')||[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].some(e=>e.value!==e.defaultValue);
+      if(window.Notification&&Notification.permission==='granted'&&s.ready>ready)new Notification('Job Agent',{body:`${s.ready} jobs wait for your OK`});
+      if(!typing){location.reload();return}
+    }else{mark=s.mark;ready=s.ready}
+    document.title=(s.ready+s.attention?`(${s.ready+s.attention}) `:'')+'Job Agent';
+  }catch(e){}
+  setTimeout(look,4000)}
+look();
+document.addEventListener('click',()=>{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()},{once:true});
+</script>
+{% endblock %}
