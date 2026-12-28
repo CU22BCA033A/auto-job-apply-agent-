@@ -6,7 +6,7 @@ Finds jobs that suit you, makes a resume for each one, and applies when you pres
 
 1. Download this project: **Code > Download ZIP**, then unzip it to a folder you will keep.
 2. Double-click `setup.bat`. If it installs Python first, run it a second time.
-3. The dashboard opens at http://127.0.0.1:8765. Under **My details**, load your `profile.json` or fill in the page, read it through, and press **Save**.
+3. The dashboard opens at http://127.0.0.1:8765. If you were given a `job-agent-pack.zip`, load it under **Add a job you found yourself**: it brings your details, jobs and resumes. Otherwise, under **My details**, load your `profile.json` or fill in the page, read it through, and press **Save**.
 
 It uses the Chrome or Edge that you already have. On macOS or Linux, run `./setup.sh` instead.
 
@@ -17,7 +17,7 @@ The agent starts when you sign in to your computer, and searches every 6 hours w
 1. **Search.** Reads public job feeds: company boards on Greenhouse, Lever, Ashby and SmartRecruiters, plus Himalayas, Remotive and Jobicy. With a free [Adzuna](https://developer.adzuna.com/) key, added under **Settings**, it also searches many Indian job sites.
 2. **Check.** Scores each job on skills, title, experience, place and pay, says why, and warns about signs of a scam such as a registration fee.
 3. **Resume.** Selects and orders what is in your profile to fit the job. It never adds a skill you don't have, and it shows what the job asks for that you lack.
-4. **Your OK.** Nothing is sent until you press **Apply** on that job.
+4. **Your permission.** The dashboard opens by itself when new jobs need your answer. Nothing is sent until you press **Apply** on a job, look at what will be sent, and press **Yes, apply to this job**.
 5. **Apply.** Fills in the form, uploads the resume and submits it. If the form asks something new, the dashboard asks you once and remembers the answer.
 
 6. **Track.** The **Applied** page lists every application with company, role, date, stage, your notes and the exact resume that was sent. The same list is kept as `Applications.xlsx` in the `JobAgent` folder.

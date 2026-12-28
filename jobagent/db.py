@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   description TEXT NOT NULL DEFAULT '', source TEXT NOT NULL,
   posted TEXT NOT NULL DEFAULT '', found_at TEXT NOT NULL,
   score INTEGER NOT NULL DEFAULT 0, analysis TEXT NOT NULL DEFAULT '{}',
-  resume TEXT NOT NULL DEFAULT '', status TEXT NOT NULL,
+  resume TEXT NOT NULL DEFAULT '', resume_fixed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '', questions TEXT NOT NULL DEFAULT '[]',
   answers TEXT NOT NULL DEFAULT '{}',
   approved_at TEXT NOT NULL DEFAULT '', applied_at TEXT NOT NULL DEFAULT '',
@@ -56,6 +56,8 @@ def init() -> None:
     with connect() as con:
         con.execute("PRAGMA journal_mode=WAL")
         con.executescript(SCHEMA)
+        if "resume_fixed" not in [c["name"] for c in con.execute("PRAGMA table_info(jobs)")]:
+            con.execute("ALTER TABLE jobs ADD COLUMN resume_fixed INTEGER NOT NULL DEFAULT 0")
         # The program stopped in the middle of a form. It may have been sent, so
         # it is never retried without you.
         con.execute(

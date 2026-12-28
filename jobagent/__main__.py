@@ -38,7 +38,7 @@ def main():
         if probe.connect_ex(("127.0.0.1", config.PORT)) == 0:  # It is running already.
             return None if args.quiet else webbrowser.open(address)
     from .app import create_app
-    searcher = service.Searcher()
+    searcher = service.Searcher(ask=True)
     app = create_app(searcher)
     searcher.start()
     service.Applier().start()

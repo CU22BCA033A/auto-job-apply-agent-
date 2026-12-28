@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import requests
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
-from . import config, db, service, sources, tracker
+from . import config, db, service, sources, starter, tracker
 from .profile_text import (blocks_to_text, lines, skills_to_text, split, text_to_blocks, text_to_skills)
 
 EXPERIENCE = ["title", "company", "location", "start", "end"]
@@ -67,6 +67,14 @@ def create_app(searcher=None) -> Flask:
                        mark=f"{mark[0]} {mark[1]} {bool(searcher and searcher.busy)}")
 
     # One job
+
+    @app.get("/jobs/<int:job_id>/confirm")
+    def confirm(job_id):
+        job = job_or_404(job_id)
+        if job["status"] not in ("ready", *ATTENTION):
+            return redirect(url_for("home"))
+        return render_template("confirm.html", tab="ready", job=job, p=config.load_profile(),
+                               review=config.load_settings()["stop_before_submit"])
 
     @app.post("/jobs/<int:job_id>/apply")
     def approve(job_id):
@@ -152,6 +160,15 @@ def create_app(searcher=None) -> Flask:
     @app.post("/add")
     def add():
         form, profile, settings = request.form, config.load_profile(), config.load_settings()
+        pack = request.files.get("pack")
+        if pack and pack.filename:
+            try:
+                added, total = starter.load(pack.stream)
+            except starter.BadPack as err:
+                flash(str(err))
+            else:
+                flash(f"Added {added} of {total} prepared jobs. Each one waits for your permission.")
+            return redirect(url_for("home"))
         upload = request.files.get("shortlist")
         if upload and upload.filename:
             rows = sources.read_csv(upload.read().decode("utf-8", "replace"))

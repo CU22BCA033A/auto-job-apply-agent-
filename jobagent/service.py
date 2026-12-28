@@ -3,6 +3,7 @@ import json
 import logging
 import threading
 import time
+import webbrowser
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def consider(job: dict, profile: dict, settings: dict, chosen: bool = False) -> 
 
 def prepare_resume(job_id: int, profile: dict) -> None:
     job = db.get(job_id)
+    if job["resume_fixed"] and Path(job["resume"]).is_file():
+        return  # Written for this job already, so it is not replaced.
     old = Path(job["resume"]) if job["resume"] else None
     path = resume.make(profile, job, job["analysis"]["matched"])
     if old and old != path:
@@ -44,7 +47,7 @@ def refresh_waiting(profile: dict, settings: dict) -> None:
     for job in db.listing("ready", "low_match", limit=5000):
         analysis = match.analyse(job, profile)
         good = not analysis["blockers"] and analysis["score"] >= settings["min_score"]
-        keep = job["source"] in ("Shortlist", "Added by you")
+        keep = job["source"] in ("Shortlist", "Added by you", "Prepared")
         db.update(job["id"], score=analysis["score"], analysis=analysis,
                   status="ready" if good or keep else "low_match")
         if good or keep:
@@ -52,8 +55,9 @@ def refresh_waiting(profile: dict, settings: dict) -> None:
 
 
 class Searcher(threading.Thread):
-    def __init__(self):
+    def __init__(self, ask: bool = False):
         super().__init__(daemon=True, name="search")
+        self.ask = ask  # open the dashboard when new jobs need your permission
         self.wake = threading.Event()
         self.busy = False
         self.state_file = config.folder() / "last_search.json"
@@ -98,6 +102,9 @@ class Searcher(threading.Thread):
             last = {"at": db.now(), "seen": len(jobs), "new": db.counts().get("ready", 0) - before,
                     "report": report}
             self.state_file.write_text(json.dumps(last), encoding="utf-8")
+            if last["new"] > 0 and self.ask:
+                # Without this the request could go unseen, as the agent starts without a window.
+                webbrowser.open(f"http://127.0.0.1:{config.PORT}/")
             return last
         finally:
             self.busy = False

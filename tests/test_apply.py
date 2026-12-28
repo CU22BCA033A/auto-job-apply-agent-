@@ -1,5 +1,9 @@
 """The whole way from the Apply button to a practice employer's inbox."""
+import io
+import json
 import re
+import zipfile
+from pathlib import Path
 
 import openpyxl
 import pytest
@@ -132,6 +136,52 @@ def test_other_websites_cannot_press_apply(agent):
         assert agent.client.post(f"/jobs/{job_id}/apply", headers=headers).status_code == 403
     assert agent.client.get("/", headers={"Host": "evil.example"}).status_code == 403
     assert db.get(job_id)["status"] == "ready"
+
+
+def test_permission_page_shows_what_is_sent_and_sends_nothing(agent):
+    job_id = agent.add("greenhouse")
+    assert f"/jobs/{job_id}/confirm" in agent.client.get("/").text
+    page = agent.client.get(f"/jobs/{job_id}/confirm").text
+    assert "Acme greenhouse" in page and "asha@example.com" in page and "Yes, apply to this job" in page
+    agent.applier.step()
+    assert db.get(job_id)["status"] == "ready" and agent.site.sent == []
+
+
+def pack(entries, files, profile=None):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as z:
+        z.writestr("applications-prepared.json", json.dumps(entries))
+        if profile:
+            z.writestr("profile.json", json.dumps(profile))
+        for name, body in files.items():
+            z.writestr(name, body)
+    data.seek(0)
+    return {"pack": (data, "pack.zip")}
+
+
+def test_prepared_jobs_keep_their_resume_and_answers_but_still_need_permission(agent):
+    entry = {"company": "Acme", "role": "SOC Analyst", "location": "Pune", "apply_url": f"{agent.site.url}/greenhouse",
+             "resume_pdf": "/some/where/Asha_Acme.pdf", "gap": "No Docker.", "approved_by_gb": True,
+             "answers": {"What is your notice period?": "One week", "Have you worked at Acme before?": "No"}}
+    agent.client.post("/add", data=pack([entry], {"resumes/Asha_Acme.pdf": b"%PDF-1.4 test"},
+                                        {**config.load_profile(), "city": "Pune"}))
+    [job] = db.listing("ready")
+    assert job["approved_at"] == "" and "No Docker." in agent.client.get("/").text
+    # Details from a pack must be checked by the person first.
+    assert config.load_profile()["city"] == "Bengaluru"
+    service.refresh_waiting(config.load_profile(), config.load_settings())
+    job = agent.press(job["id"])
+    assert job["status"] == "applied", job["questions"]
+    assert agent.site.sent[0]["resume"] == "Asha_Acme.pdf" and agent.site.sent[0]["notice"] == "One week"
+
+
+def test_pack_cannot_write_outside_its_folder(agent):
+    entry = {"company": "Acme", "role": "SOC Analyst", "apply_url": "https://x.example/1", "resume_pdf": "../../evil.pdf"}
+    agent.client.post("/add", data=pack([entry], {"../../evil.pdf": b"%PDF-1.4"}))
+    [job] = db.listing("ready")
+    assert config.HOME.resolve() in Path(job["resume"]).resolve().parents
+    agent.client.post("/add", data={"pack": (io.BytesIO(b"no"), "x.zip")})
+    assert len(db.listing("ready")) == 1
 
 
 def test_unconfirmed_details_block_applying(agent):

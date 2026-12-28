@@ -25,18 +25,19 @@
 {% if job.status not in ('queued','applying') %}{{ act(job,'done','I applied') }}{% endif %}
 {% if job.status!='applying' %}{{ act(job,'skip','Skip') }}{% endif %}</div></div>{% endfor %}{% endif %}
 
-<div class="row" style="justify-content:space-between;margin-top:20px"><h1 style="margin:0">Waiting for your OK</h1>
+<div class="row" style="justify-content:space-between;margin-top:20px"><h1 style="margin:0">{{ jobs|length }} job{{ "" if jobs|length==1 else "s" }} need{{ "s" if jobs|length==1 else "" }} your permission</h1>
 <div class="row"><form method="post" action="/open-folder"><button>Open resume folder</button></form>
 <form method="post" action="/search"><button {{ 'disabled' if searching }}>{{ 'Searching…' if searching else 'Search now' }}</button></form></div></div>
+<p>Nothing is sent to an employer until you press Apply on a job and then say yes.</p>
 <p class="soft">{% if last.get('at') %}Last search {{ last.at.replace('T',' ')[:16] }}: looked at {{ last.seen }} jobs, {{ last.new }} new for you.{% else %}The first search takes a few minutes.{% endif %}</p>
 {% for job in jobs %}<div class="card" id="job{{ job.id }}">
 <div class="row top"><div><h2>{{ job.title }}</h2><div class="soft">{{ job.company }} · {{ job.location or 'Location not stated' }}{% if job.posted %} · posted {{ job.posted }}{% endif %} · from {{ job.source }}</div></div>
 <div class="score">{{ job.score }}<small>match of 100</small></div></div>
-{% for w in job.analysis.warnings + job.analysis.blockers %}<div class="note">{{ w }}</div>{% endfor %}
+{% for w in job.analysis.warnings + job.analysis.blockers + ([job.note] if job.note else []) %}<div class="note">{{ w }}</div>{% endfor %}
 <ul class="soft">{% for r in job.analysis.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
 {% if job.analysis.matched %}<div class="chips">{% for t in job.analysis.matched[:12] %}<span class="chip">{{ t }}</span>{% endfor %}</div>{% endif %}
 {% if job.analysis.missing %}<p class="soft">Not in your resume, so I left them out: {{ job.analysis.missing[:10]|join(', ') }}. If you do know one, add it in My details.</p>{% endif %}
-<div class="row">{{ act(job,'apply','Apply','go') }}{{ links(job) }}{{ act(job,'skip','Skip') }}</div></div>
+<div class="row"><a class="btn go" href="/jobs/{{ job.id }}/confirm">Apply</a>{{ links(job) }}{{ act(job,'skip','Skip') }}</div></div>
 {% else %}<div class="card">No jobs are waiting. The agent keeps searching while your computer is on.</div>{% endfor %}
 
 <details class="card"><summary>Add a job you found yourself</summary>
@@ -44,6 +45,7 @@
 <p class="soft">For LinkedIn, Naukri and Indeed, also fill in the rest, because those sites block programs.</p>
 <div class="two"><div><label for="t">Job title</label><input id="t" name="title"></div><div><label for="c">Company</label><input id="c" name="company"></div><div><label for="l">Location</label><input id="l" name="location"></div></div>
 <label for="d">Job description</label><textarea id="d" name="description" rows="5"></textarea><p><button class="go">Add job</button></p></form>
+<form method="post" action="/add" enctype="multipart/form-data"><label for="pk">Or load prepared jobs with their resumes (.zip)</label><input id="pk" type="file" name="pack" accept=".zip" required><p><button>Load prepared jobs</button></p></form>
 <form method="post" action="/add" enctype="multipart/form-data"><label for="s">Or load a shortlist file (.csv)</label><input id="s" type="file" name="shortlist" accept=".csv" required><p><button>Load shortlist</button></p></form></details>
 <script>
 // Reload when something changed, unless you are in the middle of typing.
@@ -52,7 +54,7 @@ async function look(){
   try{const s=await (await fetch('/api/status')).json();
     if(mark!==undefined&&s.mark!==mark){
       const typing=document.activeElement.matches('input,textarea,select')||[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].some(e=>e.value!==e.defaultValue);
-      if(window.Notification&&Notification.permission==='granted'&&s.ready>ready)new Notification('Job Agent',{body:`${s.ready} jobs wait for your OK`});
+      if(window.Notification&&Notification.permission==='granted'&&s.ready>ready)new Notification('Job Agent',{body:`${s.ready} jobs need your permission`});
       if(!typing){location.reload();return}
     }else{mark=s.mark;ready=s.ready}
     document.title=(s.ready+s.attention?`(${s.ready+s.attention}) `:'')+'Job Agent';

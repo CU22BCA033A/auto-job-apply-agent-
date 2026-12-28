@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block body %}
+<h1>Can I apply to this job for you?</h1>
+<div class="card"><h2>{{ job.title }}</h2><p>{{ job.company }} · {{ job.location or 'Location not stated' }}</p>
+{% for w in job.analysis.warnings + job.analysis.blockers + ([job.note] if job.note else []) %}<div class="note">{{ w }}</div>{% endfor %}
+<p>If you say yes, I open the employer's form, fill it in, upload the resume and {{ 'leave the final submit button to you' if review else 'submit it. This cannot be undone' }}.</p>
+<table><tr><th>Name</th><td>{{ p.first_name }} {{ p.last_name }}</td></tr><tr><th>Email</th><td>{{ p.email }}</td></tr><tr><th>Phone</th><td>{{ p.phone }}</td></tr>
+<tr><th>Resume</th><td>{% if job.resume %}<a href="/jobs/{{ job.id }}/resume" target="_blank">Read the resume for this job</a>{% endif %}</td></tr>
+{% for q,a in job.answers.items() %}<tr><th>{{ q }}</th><td>{{ a }}</td></tr>{% endfor %}</table>
+<p class="soft">If the form asks something else, I use your answers from My details, or ask you first.</p>
+<div class="row"><form method="post" action="/jobs/{{ job.id }}/apply"><button class="go">Yes, apply to this job</button></form>
+<form method="post" action="/jobs/{{ job.id }}/skip"><button>No, skip it</button></form><a class="btn" href="/">Decide later</a></div></div>{% endblock %}
