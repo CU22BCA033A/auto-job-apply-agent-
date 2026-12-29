@@ -37,7 +37,7 @@ export default async function JobPage({ params, searchParams }: Props) {
         <div className="acts">{move('approve', j.needs_account ? 'Approve, take me there' : 'Approve, apply for me', 'main big')}{move('skip', 'Skip')}</div></section>}
 
       {j.status === 'approved' && <section className="decide"><h2>Approved{j.approved_at && ` ${time(j.approved_at).replace('Today', 'today')}`}</h2>
-        <p>Claude applies on its next hourly check. You don't need to keep anything open.</p>
+        <p>Claude applies on its next check. You don't need to keep anything open.</p>
         <div className="acts">{move('reopen', 'Take back my approval')}{move('myself', 'I submitted it myself', '', 'Yes, it is submitted')}</div></section>}
       {j.status === 'applying' && <section className="decide"><h2>Claude is applying now</h2><p>This page updates by itself when it is done.</p></section>}
 
