@@ -1,5 +1,7 @@
 # Job search and apply agent
 
+**The website is in [`web/`](web/README.md).** It runs online with nothing to install, and [its guide](web/README.md) has the steps to deploy it on Vercel. The rest of this page is about the older version that runs on your own computer.
+
 Finds jobs that suit you, makes a resume for each one, and applies when you press **Apply**. It runs on your own computer and is free to run.
 
 ## Set up on Windows

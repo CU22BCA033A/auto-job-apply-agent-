@@ -1,0 +1,43 @@
+# What Claude does on each run
+
+Work through the database connector. Never insert into `approvals`, never change `answers` typed by the owner, and never put personal details in this repository.
+
+## 1. Apply to approved jobs
+
+```sql
+select a.job_id, j.company, j.role, p.apply_url, p.approved_at, p.answers, p.resume, j.file_name,
+  (select details from profile) details,
+  (select jsonb_object_agg(question, answer) from questions q where q.job_id = a.job_id and answer is not null) extra
+from applications a join approvals p using (job_id) join jobs j on j.id = a.job_id
+where a.status = 'approved' order by j.closes nulls last, p.approved_at;
+```
+
+For each one, on its own:
+
+1. Claim it: `update applications set status = 'applying' where job_id = X and status = 'approved' returning job_id;`. No row back means stop: it was withdrawn or is already being handled.
+2. Write the resume with `node web/scripts/resume.mjs`, and `job.json` as described in `jobagent/cloud.py`. Its `answers` are the approved ones plus `extra`.
+3. Run `python -m jobagent.cloud job.json --send` once, and look at the screenshot.
+4. Record what happened, and add a line to `activity` with `who = 'Claude'`:
+
+| Result | Set |
+|---|---|
+| `applied` | `status = 'submitted', proof = <the words on the page>` |
+| `needs_answers` | insert each question into `questions` with the `job_id`, then `status = 'needs_you', needs = <one sentence>` and no `needs_url` |
+| `needs_you` | `status = 'needs_you', needs = <what to do>, needs_url = <the exact page>` |
+| `check` | the same, and `needs` says that it may already be sent, so check email first |
+| `closed` | `status = 'closed'`, and say so in `jobs.status_checked` |
+| `failed`, nothing sent | `status = 'approved'` to try later. After two failures, `needs_you` with the link |
+
+Never send the same job twice. Never solve a CAPTCHA, sign in, create an account, accept terms the owner has not seen, or guess an answer.
+
+A job left on `applying` for over an hour was interrupted. Treat it as `check`, not as `approved`.
+
+## 2. Links the owner added
+
+Check each row in `leads` with `status = 'waiting'`. Add the job, or set `not suitable` with a short reason.
+
+## 3. Search
+
+Look for new entry-level openings, open the employer's page for each, and insert good ones into `jobs` with the next free `id`. `answers` holds only what differs from the general `questions`. `resume` holds `headline`, `summary`, and the order of `skills`, `intern`, `forage` and `projects` by their keys in `profile.resume`. State only what the profile supports. Set `needs_account` when the site only accepts signed-in applicants.
+
+Finish with one row in `searches`: how many were looked at and how many were added.
