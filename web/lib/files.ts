@@ -23,6 +23,6 @@ export const saveResume = async (j: Job, base: unknown) => download(await resume
 
 export function useResume(j: Job, base: unknown) {
   const [url, set] = useState<string>()
-  useEffect(() => { let on = true; set(undefined); resumeUrl(j, base).then(u => on && set(u), () => {}); return () => { on = false } }, [j.id, j.approved_at]) // eslint-disable-line
+  useEffect(() => { let on = true; set(undefined); resumeUrl(j, base).then(u => on && set(u), () => {}); return () => { on = false } }, [j.id, j.approved_at, JSON.stringify(j.approved_resume ?? j.resume)]) // eslint-disable-line
   return url
 }

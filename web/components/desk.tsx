@@ -5,18 +5,19 @@ import { csv, day, daysTo, STAGES, type Desk as Data } from '@/lib/data'
 import { configured, hush, load, signIn, signOut, start, useDesk } from '@/lib/store'
 import { download } from '@/lib/files'
 import { Ask } from './job'
+import { Skills } from './skills'
 import { Jobs } from './jobs'
 import { Today } from './today'
 import { A, Badge, Icon, Logo } from './ui'
 
-const PAGES = [['/', 'Today', 'today'], ['/jobs', 'Jobs', 'jobs'], ['/applications', 'Applications', 'sent'], ['/details', 'My details', 'me']] as const
+const PAGES = [['/', 'Today', 'today'], ['/jobs', 'Jobs', 'jobs'], ['/applications', 'Applications', 'sent'], ['/skills', 'Skills', 'skills'], ['/details', 'My details', 'me']] as const
 
 export function Desk() {
   const { phase, desk, offline, toast } = useDesk(), address = usePathname()
   // The prepared page is the same for every address, so the address counts only once the page is running.
   const [here, ready] = useState(false); useEffect(() => { start(); ready(true) }, [])
   const path = here ? address : '/', id = Number(/^\/jobs\/(\d+)$/.exec(path)?.[1]) || undefined
-  const part = path.startsWith('/jobs') ? '/jobs' : path === '/applications' || path === '/details' ? path : '/'
+  const part = path.startsWith('/jobs') ? '/jobs' : path === '/applications' || path === '/skills' || path === '/details' ? path : '/'
   const job = id && desk?.jobs.find(j => j.id === id), name = job ? `${job.company}, ${job.role}` : PAGES.find(p => p[0] === part)![1]
   useEffect(() => { document.title = phase === 'in' ? `${name} | Job desk` : 'Job desk' }, [name, phase])
 
@@ -31,7 +32,7 @@ export function Desk() {
       <button className="out" onClick={signOut}>Sign out</button></aside>
     <main className={part === '/jobs' ? 'full' : ''}>
       {offline && <p className="offline" role="status">You are offline, or the database is not answering. This is the last saved copy.</p>}
-      {!here || !desk ? <Skeleton /> : part === '/jobs' ? <Jobs desk={desk} id={id} /> : part === '/applications' ? <Applications desk={desk} /> : part === '/details' ? <Details desk={desk} /> : <Today desk={desk} />}
+      {!here || !desk ? <Skeleton /> : part === '/jobs' ? <Jobs desk={desk} id={id} /> : part === '/applications' ? <Applications desk={desk} /> : part === '/skills' ? <Skills desk={desk} /> : part === '/details' ? <Details desk={desk} /> : <Today desk={desk} />}
     </main>
     <div className="toasts" role="status">{toast && <Note key={toast.id} {...toast} />}</div>
   </div>

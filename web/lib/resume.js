@@ -6,6 +6,20 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 const wide = (f, t, s) => { let w = 0; for (const c of t) w += f.widthOfTextAtSize(c, s); return w }
 const pick = (items, order) => order ? order.map(k => items.find(i => i.k === k)).filter(Boolean) : items
 
+/** The skill lines of one resume: the employer's own words first, then what the owner confirmed. */
+export const skillLines = (base, job) => [
+  { label: 'Core Skills', text: (job.keys ?? []).join(', ') },
+  ...pick(base.skills, job.skills),
+  { label: 'Additional Skills', text: (job.have ?? []).join(', ') },
+  { label: 'Basic Knowledge', text: (job.basics ?? []).join(', ') },
+].filter(s => s.text)
+export const certLines = (base, job) => [...(job.certs?.length ? [job.certs.join(', ')] : []), ...base.certifications]
+/** The whole resume as plain data, for showing it on a page. */
+export const resumeParts = (base, job) => ({
+  ...base, headline: job.headline, summary: job.summary, skills: skillLines(base, job), certifications: certLines(base, job),
+  experience: base.experience.map(e => ({ ...e, bullets: pick(e.bullets, job[e.k]) })), projects: pick(base.projects, job.projects),
+})
+
 export async function resumePdf(base, job) {
   for (let size = 10; size >= 7.5; size -= 0.25) {
     const doc = await draw(base, job, size)
@@ -64,12 +78,12 @@ async function draw(base, job, size) {
   for (const line of base.contact) text([[line, font]], { centre: true })
   title('PROFESSIONAL SUMMARY'); text([[job.summary, font]])
   title('TECHNICAL SKILLS')
-  for (const s of pick(base.skills, job.skills)) text([[s.label + ':', bold], [s.text, font]])
+  for (const s of skillLines(base, job)) text([[s.label + ':', bold], [s.text, font]])
   title('EXPERIENCE')
   for (const e of base.experience) { dated(e.title, e.dates); for (const b of pick(e.bullets, job[e.k])) bullet(b.text); y -= size * 0.2 }
   title('PROJECTS')
   for (const p of pick(base.projects, job.projects)) { dated(p.title); bullet(p.text) }
-  title('CERTIFICATIONS'); for (const c of base.certifications) text([[c, font]])
+  title('CERTIFICATIONS'); for (const c of certLines(base, job)) text([[c, font]])
   title('EDUCATION'); for (const e of base.education) { dated(e.title, e.dates); text([[e.place, font]]) }
   return doc
 }
