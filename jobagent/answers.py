@@ -39,8 +39,12 @@ TOPICS = {
     "relocate": r"\brelocat(e|ion|ing)\b",
     "authorized": r"(authori[sz]ed|eligible|legal(ly)? .*right|right) to work|work authori[sz]ation",
     "sponsorship": r"\bsponsorship\b",
-    "current_pay": r"\bcurrent (ctc|salary|compensation)\b",
-    "expected_pay": r"\b(expected|desired) (ctc|salary|compensation)\b|(salary|compensation|ctc) expectations?",
+    "current_pay": r"\bcurrent (annual |yearly )?(ctc|salary|compensation)\b",
+    "expected_pay": r"\b(expected|desired) (annual |yearly )?(ctc|salary|compensation)\b|"
+                    r"(salary|compensation|ctc) expectations?",
+    "shifts": r"\b(rotat\w*|night) shifts?\b",
+    "why": r"why (do you want|are you interested in|are you applying for) (this|the) (role|job|position)|"
+           r"^additional information$|^cover letter$|^add a cover letter or anything else",
     "graduated": r"completed your (degree|graduation)",
     "certificate": r"degree certificate",
 }

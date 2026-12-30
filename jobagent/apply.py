@@ -221,6 +221,21 @@ def _combo(frame, item, answer):
     return False, names
 
 
+def _place(frame, box, answer) -> bool:
+    """A place typed into a plain box. Some sites empty it again unless you pick from their list."""
+    box.click(timeout=5000)
+    box.fill("")
+    box.press_sequentially(answer, delay=60)
+    found = frame.locator(".dropdown-results > *, [role=option]")
+    for _ in range(12):
+        frame.wait_for_timeout(300)
+        for i, name in enumerate(found.all_inner_texts()):
+            if name.strip().lower().startswith(answer.lower()) and found.nth(i).is_visible():
+                found.nth(i).click(timeout=5000)
+                return bool(box.input_value().strip())
+    return bool(box.input_value().strip())
+
+
 def _fill(frame, item, answer) -> bool:
     kind, box = item["type"], _at(frame, item["ids"][0])
     if kind in ("radios", "buttons", "select"):
@@ -257,6 +272,8 @@ def _fill(frame, item, answer) -> bool:
         if pay and 0 < float(digits[0]) < 1000 and not re.search(r"\blpa\b|lakh|lac\b", item["label"], re.I):
             return False  # "4.5" would be read as rupees. You are asked for the amount it wants.
         answer = digits[0]
+    if kind == "text" and re.search(r"\b(location|city)\b", item["label"], re.I) and not box.input_value():
+        return _place(frame, box, answer)
     if box.input_value() != answer:
         box.fill(answer, timeout=5000)
     return bool(box.input_value().strip())
