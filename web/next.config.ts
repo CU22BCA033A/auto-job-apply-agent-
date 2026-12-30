@@ -2,6 +2,8 @@ import type { NextConfig } from 'next'
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Going back to a page seen in the last 30 seconds is instant. Any change you save clears this.
+  experimental: { staleTimes: { dynamic: 30 } },
   headers: async () => [{
     source: '/:path*',
     headers: [

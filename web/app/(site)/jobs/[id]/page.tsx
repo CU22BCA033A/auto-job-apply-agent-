@@ -13,8 +13,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function JobPage({ params, searchParams }: Props) {
-  const j = await load(params); if (!j) notFound()
-  const [events, all, { after }] = await Promise.all([getActivity(30, j.id), getQuestions(), searchParams])
+  const id = Number((await params).id); if (!Number.isInteger(id)) notFound()
+  const [j, events, all, { after }] = await Promise.all([load(params), getActivity(30, id), getQuestions(), searchParams])
+  if (!j) notFound()
   const asks = all.filter(q => q.job_id === j.id && !q.answer), general = all.filter(q => q.job_id === null && !q.answer)
   const m = match(j), resume = `/api/resume/${j.id}`, answers = Object.entries(j.approved_answers ?? j.all_answers)
   const move = (to: string, button: string, look = '', confirm?: string, take?: { page: string; file: string }) =>
