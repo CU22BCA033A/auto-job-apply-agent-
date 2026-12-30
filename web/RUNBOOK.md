@@ -4,6 +4,8 @@ Work through the database connector. Never insert into `approvals`, never change
 
 ## 1. Apply to approved jobs
 
+While `SENDING` in `lib/data.ts` is false, the website tells the owner that nothing is sent yet. Set it to true only when a look-only run has filled a real employer form correctly and a schedule runs these steps.
+
 ```sql
 select a.job_id, j.company, j.role, p.apply_url, p.approved_at, p.answers, p.resume, j.file_name,
   (select details from profile) details,

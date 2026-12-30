@@ -7,19 +7,25 @@ import type { Result } from '@/app/actions'
 type Action = (state: Result, form: FormData) => Promise<Result>
 
 /** A form that shows when it is busy, and what happened. */
-export function Form({ action, children, button, busy = 'Saving', look = '', hidden = {}, confirm, className = '' }: {
+export function Form({ action, children, button, busy = 'Saving', look = '', hidden = {}, confirm, className = '', take }: {
   action: Action; children?: ReactNode; button: ReactNode; busy?: string; look?: string
   hidden?: Record<string, string | number>; confirm?: string; className?: string
+  take?: { page: string; file: string }
 }) {
   const [state, run, pending] = useActionState(action, null)
   const [sure, setSure] = useState(false)
+  // One press: save the resume and open the employer's page, while the approval is recorded.
+  const go = take && (() => {
+    const a = document.createElement('a'); a.href = take.file; a.download = ''; a.click()
+    window.open(take.page, '_blank', 'noopener,noreferrer')
+  })
   return (
     <form action={run} className={className}>
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       {confirm && !sure
         ? <button type="button" className={`btn ${look}`} onClick={() => setSure(true)}>{button}</button>
-        : <button key="go" className={`btn ${look}`} disabled={pending}>{pending ? busy : confirm ?? button}</button>}
+        : <button key="go" className={`btn ${look}`} disabled={pending} onClick={go}>{pending ? busy : confirm ?? button}</button>}
       {state?.error && <p className="bad" role="alert">{state.error}</p>}
       {state?.ok && !pending && <p className="good" role="status">{state.ok}</p>}
     </form>

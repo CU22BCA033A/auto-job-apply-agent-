@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { answer, moveJob, trackJob } from '../../../actions'
 import { Badge, Copy, Form } from '@/components/client'
-import { day, deadline, getActivity, getJobs, getQuestions, LABEL, match, STAGES, time } from '@/lib/data'
+import { day, deadline, getActivity, getJobs, getQuestions, LABEL, match, NEXT_STEP, SENDING, STAGES, time } from '@/lib/data'
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ after?: string }> }
 const load = async (p: Props['params']) => { const id = Number((await p).id); return (await getJobs()).find(j => j.id === id) }
@@ -17,12 +17,12 @@ export default async function JobPage({ params, searchParams }: Props) {
   const [events, all, { after }] = await Promise.all([getActivity(30, j.id), getQuestions(), searchParams])
   const asks = all.filter(q => q.job_id === j.id && !q.answer), general = all.filter(q => q.job_id === null && !q.answer)
   const m = match(j), resume = `/api/resume/${j.id}`, answers = Object.entries(j.approved_answers ?? j.all_answers)
-  const move = (to: string, button: string, look = '', confirm?: string) =>
-    <Form action={moveJob} hidden={{ job: j.id, to }} button={button} look={look} confirm={confirm} />
+  const move = (to: string, button: string, look = '', confirm?: string, take?: { page: string; file: string }) =>
+    <Form action={moveJob} hidden={{ job: j.id, to }} button={button} look={look} confirm={confirm} take={take} />
 
   return (
     <>
-      {after && <p className="flash" role="status">{after === 'yours' ? 'Approved. This one needs you, and everything is ready.' : after === 'approve' ? 'Approved. Claude applies on its next check. Here is the next job.' : 'Skipped. Here is the next job.'}</p>}
+      {after && <p className="flash" role="status">{after === 'yours' ? "Approved. Your resume is downloading and the employer's page is open in a new tab." : after === 'approve' ? `Approved. ${NEXT_STEP} Here is the next job.` : 'Skipped. Here is the next job.'}</p>}
       <p className="back"><Link href="/jobs">All jobs</Link></p>
       <header className="job"><Badge name={j.company} /><div><h1>{j.role}</h1><p>{j.company}, {j.location}</p>
         <p className="tags"><em className={`tag ${j.status === 'submitted' ? 'done' : j.status === 'needs_you' ? 'due' : 'wait'}`}>{LABEL[j.status]}</em>
@@ -30,15 +30,16 @@ export default async function JobPage({ params, searchParams }: Props) {
 
       {j.status === 'new' && <section className="decide"><h2>Should Claude apply for you?</h2>
         <p>{j.needs_account
-          ? `${j.company} only takes applications from a signed-in account. When you approve, you go straight to its page with your resume and answers ready.`
+          ? `${j.company} only takes applications from a signed-in account. One press saves your resume and opens its page. Your answers stay here, ready to copy.`
+          : !SENDING ? `Approving allows Claude to send the resume and answers on this page to ${j.company}. Claude is not connected to employer sites yet, so it waits until then, or you can submit it yourself.`
           : `Approving lets Claude send the resume and answers on this page to ${j.company}. If the site stops Claude with a sign-in or a CAPTCHA, you get a link to finish it.`}</p>
-        {j.earlier_yes && <p><b>You said yes on {day(j.earlier_yes)}</b>, when Claude could not submit yet. Approve it again to have it sent.</p>}
+        {j.earlier_yes && <p><b>You said yes on {day(j.earlier_yes)}</b>, when Claude could not submit yet. Approve it again to go ahead.</p>}
         {general.length > 0 && <p>{general.length} of your <Link href="/details">general questions</Link> {general.length > 1 ? 'have' : 'has'} no answer yet. Claude asks you if this form needs {general.length > 1 ? 'them' : 'it'}.</p>}
-        <div className="acts">{move('approve', j.needs_account ? 'Approve, take me there' : 'Approve, apply for me', 'main big')}{move('skip', 'Skip')}</div></section>}
+        <div className="acts">{move('approve', j.needs_account ? 'Approve, take me there' : 'Approve, apply for me', 'main big', undefined, j.needs_account ? { page: j.apply_url, file: `${resume}?save=1` } : undefined)}{move('skip', 'Skip')}</div></section>}
 
       {j.status === 'approved' && <section className="decide"><h2>Approved{j.approved_at && ` ${time(j.approved_at).replace('Today', 'today')}`}</h2>
-        <p>Claude applies on its next check. You don't need to keep anything open.</p>
-        <div className="acts">{move('reopen', 'Take back my approval')}{move('myself', 'I submitted it myself', '', 'Yes, it is submitted')}</div></section>}
+        <p>{NEXT_STEP} {SENDING ? "You don't need to keep anything open." : "If you don't want to wait, submit it yourself with the resume and answers here, then press \"I submitted it myself\"."}</p>
+        <div className="acts">{!SENDING && <><a className="btn main" href={j.apply_url} target="_blank" rel="noopener noreferrer">Take me there</a><a className="btn" href={`${resume}?save=1`}>Download resume</a></>}{move('reopen', 'Take back my approval')}{move('myself', 'I submitted it myself', '', 'Yes, it is submitted')}</div></section>}
       {j.status === 'applying' && <section className="decide"><h2>Claude is applying now</h2><p>This page updates by itself when it is done.</p></section>}
 
       {j.status === 'needs_you' && <section className="turn"><h2>Your turn</h2><p>{j.needs}</p>

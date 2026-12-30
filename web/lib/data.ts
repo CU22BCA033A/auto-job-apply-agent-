@@ -13,6 +13,11 @@ export type Job = {
 export type Question = { id: number; job_id: number | null; question: string; hint: string; answer: string | null }
 export type Event = { id: number; at: string; who: string; what: string; job_id: number | null }
 
+/* Turn this on only after a real employer form has been filled and checked in the cloud browser. */
+export const SENDING: boolean = false
+export const NEXT_STEP = SENDING ? 'Claude applies on its next check.'
+  : 'Your approval is saved. Claude is not connected to employer sites yet, so nothing has been sent.'
+
 export const STAGES = ['Submitted', 'Test', 'Interview', 'Offer', 'Rejected', 'No reply'] as const
 export const LABEL: Record<Status, string> = {
   new: 'To decide', approved: 'Waiting for Claude', applying: 'Claude is applying', needs_you: 'Needs you',

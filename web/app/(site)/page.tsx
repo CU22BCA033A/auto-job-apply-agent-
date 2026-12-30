@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { addLead, moveJob } from '../actions'
 import { Badge, Form } from '@/components/client'
-import { day, daysTo, deadline, getActivity, getJobs, getLeads, getQuestions, getSearches, match, time, urgent, type Job } from '@/lib/data'
+import { day, daysTo, deadline, getActivity, getJobs, getLeads, getQuestions, getSearches, match, NEXT_STEP, time, urgent, type Job } from '@/lib/data'
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
   const [jobs, questions, events, [search], leads, { after }] = await Promise.all([
@@ -17,7 +17,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      {after && <p className="flash" role="status">{after === 'approve' ? 'Approved. Claude applies on its next check.' : 'Skipped.'}</p>}
+      {after && <p className="flash" role="status">{after === 'approve' ? `Approved. ${NEXT_STEP}` : 'Skipped.'}</p>}
       <header className="head"><h1>{title}</h1>
         <p>{search ? `Last search ${time(search.at).replace('Today', 'today')}. ${search.looked_at} openings checked, ${search.added} added.` : 'The first search has not run yet.'}</p></header>
 
