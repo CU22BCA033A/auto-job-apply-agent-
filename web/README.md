@@ -2,7 +2,7 @@
 
 A private website for one person's job search. Claude adds matching jobs with a resume for each. The owner approves or skips, Claude applies to the approved ones, and every application is tracked.
 
-Built with Next.js, on a Supabase database. No personal detail is in this repository: jobs, answers and resumes stay in the database, behind the owner's sign-in.
+Built with Next.js, on a Supabase database. The browser loads everything in one request (`desk()` in the database), keeps a copy, and makes the resumes and the spreadsheet itself, so pages open without waiting for a server. No personal detail is in this repository: jobs, answers and resumes stay in the database, behind the owner's sign-in.
 
 ## Put it online
 
@@ -32,6 +32,7 @@ Both are safe to use in a website. Never add the secret key: the website doesn't
 
 - The database refuses to start or record an application without an approval, and only the signed-in owner can create one.
 - An approval stores the exact answers and resume the owner saw. Those are what gets sent.
+- `SENDING` in `lib/data.ts` says whether Claude submits approved jobs by itself. It only changes the wording on the site, so keep it true to what happens.
 - `needs_you` stops for the owner: a question on the job page, or a link to the employer's page for a sign-in or CAPTCHA.
 - Jobs marked `needs_account` go straight to `needs_you` on approval.
 

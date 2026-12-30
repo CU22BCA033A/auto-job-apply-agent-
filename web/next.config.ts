@@ -1,17 +1,19 @@
 import type { NextConfig } from 'next'
 
+const db = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
 const config: NextConfig = {
   poweredByHeader: false,
-  // Going back to a page seen in the last 30 seconds is instant. Any change you save clears this.
-  experimental: { staleTimes: { dynamic: 30 } },
+  // One prepared page serves every address, so opening any of them needs no server work.
+  rewrites: async () => ['/jobs', '/jobs/:id(\\d+)', '/applications', '/details', '/login'].map(source => ({ source, destination: '/' })),
   headers: async () => [{
     source: '/:path*',
     headers: [
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-      { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'no-referrer' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      // The page may only talk to itself and its database.
+      { key: 'Content-Security-Policy', value: `connect-src 'self' ${db}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` },
     ],
   }],
 }

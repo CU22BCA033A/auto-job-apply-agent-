@@ -40,6 +40,6 @@ Check each row in `leads` with `status = 'waiting'`. Add the job, or set `not su
 
 ## 3. Search
 
-Look for new entry-level openings, open the employer's page for each, and insert good ones into `jobs` with the next free `id`. `answers` holds only what differs from the general `questions`. `resume` holds `headline`, `summary`, and the order of `skills`, `intern`, `forage` and `projects` by their keys in `profile.resume`. State only what the profile supports. Set `needs_account` when the site only accepts signed-in applicants.
+Look for new entry-level openings, open the employer's page for each, and insert good ones into `jobs` with the next free `id`. `answers` holds only what differs from the general `questions`. `resume` holds `headline`, `summary`, and the order of `skills`, `intern`, `forage` and `projects` by their keys in `profile.resume`. State only what the profile supports. Set `needs_account` when the site only accepts signed-in applicants. Set `posted` to the date the employer or a job site first showed the job, and leave it empty when only an "updated" date is known.
 
 Finish with one row in `searches`: how many were looked at and how many were added.
