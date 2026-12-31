@@ -30,6 +30,8 @@ For each one, on its own:
 | `closed` | `status = 'closed'`, and say so in `jobs.status_checked` |
 | `failed`, nothing sent | `status = 'approved'` to try later. After two failures, `needs_you` with the link |
 
+Known sites (checked 31 December 2026): Lever, Greenhouse and Workable forms can be filled. Keka and Kratikal's Zoho form end in a picture CAPTCHA, and SmartRecruiters blocks automated browsers, so those become `needs_you` with the link. Look at the screenshot without `--send` first, and compare every filled field with the approval: sites pre-fill places from the internet connection.
+
 Never send the same job twice. Never solve a CAPTCHA, sign in, create an account, accept terms the owner has not seen, or guess an answer.
 
 A job left on `applying` for over an hour was interrupted. Treat it as `check`, not as `approved`.

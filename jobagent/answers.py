@@ -19,6 +19,7 @@ FIELDS = [
      lambda p: p["links"]["portfolio"]),
     (r"(current )?city|(current )?location( \(city\))?|where are you (currently )?(located|based)",
      lambda p: p["city"]),
+    (r"(current |home |your )?address", lambda p: ", ".join(x for x in (p["city"], p["state"]) if x)),
     (r"state|state/province|province", lambda p: p["state"]),
     (r"(current )?country( of residence)?", lambda p: p["country"]),
     (r"(current |most recent )?(school|college|university)( name)?",
@@ -42,6 +43,7 @@ TOPICS = {
     "current_pay": r"\bcurrent (annual |yearly )?(ctc|salary|compensation)\b",
     "expected_pay": r"\b(expected|desired) (annual |yearly )?(ctc|salary|compensation)\b|"
                     r"(salary|compensation|ctc) expectations?",
+    "experience": r"^total (years of )?(work )?experience( \(?in years\)?)?$|^years of full-time experience$",
     "shifts": r"\b(rotat\w*|night) shifts?\b",
     "why": r"why (do you want|are you interested in|are you applying for) (this|the) (role|job|position)|"
            r"^additional information$|^cover letter$|^add a cover letter or anything else",

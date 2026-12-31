@@ -28,11 +28,12 @@ def _profile(details: dict) -> dict:
 
 def look(page, job: dict, profile: dict) -> dict:
     """Open the form and try the answers, with every way of sending closed first."""
-    page.goto(job["url"], wait_until="domcontentloaded", timeout=60000)
+    page.goto(apply.direct(job["url"]), wait_until="domcontentloaded", timeout=60000)
     form = apply._open_form(page)
     if form is None:
         return {"status": "no form", "url": page.url, "title": page.title(), "text": apply._words(page)[:600]}
     form.context.route("**/*", lambda r: r.continue_() if r.request.method in ("GET", "HEAD", "OPTIONS") else r.abort())
+    apply._decline_cookies(form)
     frame, fields = apply._forms(form)[0]
     ask = apply._fill_page(frame, fields, profile, job["answers"])
     return {"status": "form found", "url": form.url, "fields": len(fields), "not_known": ask,
