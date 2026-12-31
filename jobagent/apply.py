@@ -20,7 +20,7 @@ SUBMIT = re.compile(r"^\s*(submit( (my |your )?(job )?application)?|apply( now)?
                     r"complete application|finish( application)?)\s*$", re.I)
 NEXT = re.compile(r"^\s*(next( step)?|continue|save (and|&) (continue|next)|proceed)\s*$", re.I)
 OPEN = re.compile(r"^\s*(apply( now| here| online)?|apply (for|to) (this|the) (job|role|position)|"
-                  r"i'?m interested|start (your )?application|apply manually)\s*$", re.I)
+                  r"i'?m interested|start (your )?application|apply manually|application( form)?)\s*$", re.I)
 DONE = re.compile(r"(thank(s| you) for (applying|your application|your interest|submitting)|"
                   r"application (has been |was |is )?(successfully )?(submitted|received|sent|complete)|"
                   r"success(fully)? (applied|submitted)|(we have|we've|we) received your application|"
@@ -28,6 +28,7 @@ DONE = re.compile(r"(thank(s| you) for (applying|your application|your interest|
 CLOSED = re.compile(r"(no longer (accepting|available|open|active)|(job|position|role|posting) (has been |is |was )?"
                     r"(closed|filled|expired|not found)|page (not found|you.{0,20}looking for))", re.I)
 CODE = re.compile(r"(verification|security|one[- ]time) code|code (was |has been |we )?sent|\botp\b", re.I)
+PICTURE_CODE = re.compile(r"captcha|(characters|letters|text|code) (shown |you see )?in the (image|picture)", re.I)
 RESUME = re.compile(r"\b(resume|résumé|cv|curriculum)\b|resume", re.I)
 NOT_RESUME = re.compile(r"cover|letter|photo|picture|autofill|auto-fill|transcript|certificate|portfolio", re.I)
 
@@ -339,6 +340,9 @@ def run(page, job: dict, profile: dict, approved, stop_before_submit: bool = Fal
         again = frame.evaluate(SCAN)
         if {(f["label"], f["type"]) for f in again} - {(f["label"], f["type"]) for f in fields}:
             fields, ask = again, _fill_page(frame, again, profile, own)
+        if any(PICTURE_CODE.search(q["label"]) for q in ask):
+            return Result("needs_you", "This site asks you to type the letters from a picture (a CAPTCHA), "
+                                       "so nothing was sent. Apply on its page with the resume on this card."), page
         if ask:
             return Result("needs_answers", "The form asks something I don't know yet.", ask), page
         files = [f for f in frame.evaluate(SCAN) if f["type"] == "file" and f["required"] and not f["filled"]]

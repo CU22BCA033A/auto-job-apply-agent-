@@ -36,7 +36,7 @@ def look(page, job: dict, profile: dict) -> dict:
     frame, fields = apply._forms(form)[0]
     ask = apply._fill_page(frame, fields, profile, job["answers"])
     return {"status": "form found", "url": form.url, "fields": len(fields), "not_known": ask,
-            "resume_field": bool(apply._resume_field(fields)), "captcha": apply._captcha(form),
+            "resume_field": bool(apply._resume_field(fields)), "captcha": apply._captcha(form) or any(apply.PICTURE_CODE.search(q["label"]) for q in ask),
             "submit_button": bool(apply._button(frame, apply.SUBMIT)), "next_button": bool(apply._button(frame, apply.NEXT))}
 
 
