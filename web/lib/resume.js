@@ -14,22 +14,32 @@ export const skillLines = (base, job) => [
   { label: 'Basic Knowledge', text: (job.basics ?? []).join(', ') },
 ].filter(s => s.text)
 export const certLines = (base, job) => [...(job.certs?.length ? [job.certs.join(', ')] : []), ...base.certifications]
-/** The whole resume as plain data, for showing it on a page. */
+
+// The virtual programs take one short line: each name with its topic, in the order set for the job.
+const SHORT = { tata: 'Tata (incident triage)', telstra: 'Telstra (malware)', mastercard: 'Mastercard (phishing)', ibm: 'IBM (indicators of compromise)', deloitte: 'Deloitte (cyber risk)' }
+const work = (e, bullets) => e.k !== 'forage' ? { ...e, bullets } : {
+  bullets: [], label: 'Virtual Experience (Forage)',
+  text: bullets.map(b => SHORT[b.k] ?? b.text.split(/ \(|:/)[0]).join(', '),
+}
+/** The whole resume as plain data. The PDF and the page on the website are both made from it. */
 export const resumeParts = (base, job) => ({
   ...base, headline: job.headline, summary: job.summary, skills: skillLines(base, job), certifications: certLines(base, job),
-  experience: base.experience.map(e => ({ ...e, bullets: pick(e.bullets, job[e.k]) })), projects: pick(base.projects, job.projects),
+  experience: base.experience.map(e => work(e, pick(e.bullets, job[e.k]))), projects: pick(base.projects, job.projects),
 })
 
+/** Always one A4 page: the letters get smaller until everything fits. */
 export async function resumePdf(base, job) {
-  for (let size = 10; size >= 7.5; size -= 0.25) {
-    const doc = await draw(base, job, size)
-    if (doc.getPageCount() === 1 || size <= 7.5) return doc.save()
+  const parts = resumeParts(base, job)
+  for (let size = 10.5; ; size -= 0.25) {
+    const doc = await draw(parts, size)
+    if (doc.getPageCount() === 1) return doc.save()
+    if (size <= 4) throw new Error('This resume is too long for one page.')
   }
 }
 
-async function draw(base, job, size) {
+async function draw(r, size) {
   const doc = await PDFDocument.create()
-  doc.setTitle(`${base.name} - Resume`); doc.setAuthor(base.name)
+  doc.setTitle(`${r.name} - Resume`); doc.setAuthor(r.name)
   const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold)
   const W = 595.28, H = 841.89, X = 42, right = W - X, lead = size * 1.32
   const ink = rgb(0.09, 0.1, 0.16), blue = rgb(0.11, 0.24, 0.62)
@@ -73,17 +83,27 @@ async function draw(base, job, size) {
   }
   const bullet = t => { room(lead); page.drawText('\u2022', { x: X + 4, y: y - size, size, font, color: ink }); text([[t, font]], { x: X + 14 }) }
 
-  text([[base.name, bold]], { s: size + 9, centre: true, color: blue })
-  text([[job.headline, bold]], { s: size + 1, centre: true })
-  for (const line of base.contact) text([[line, font]], { centre: true })
-  title('PROFESSIONAL SUMMARY'); text([[job.summary, font]])
+  // Smaller letters, when needed, so that this stays on one line.
+  const oneLine = (label, t) => {
+    const w = wide(bold, label + ': ', size) + wide(font, t, size)
+    text([[label + ':', bold], [t, font]], { s: Math.min(size, Math.max(size - 1, size * (right - X) / w * 0.995)) })
+  }
+
+  text([[r.name, bold]], { s: size + 9, centre: true, color: blue })
+  text([[r.headline, bold]], { s: size + 1, centre: true })
+  for (const line of r.contact) text([[line, font]], { centre: true })
+  title('PROFESSIONAL SUMMARY'); text([[r.summary, font]])
   title('TECHNICAL SKILLS')
-  for (const s of skillLines(base, job)) text([[s.label + ':', bold], [s.text, font]])
+  for (const s of r.skills) text([[s.label + ':', bold], [s.text, font]])
   title('EXPERIENCE')
-  for (const e of base.experience) { dated(e.title, e.dates); for (const b of pick(e.bullets, job[e.k])) bullet(b.text); y -= size * 0.2 }
+  for (const e of r.experience) {
+    if (e.label) { if (e.text) oneLine(e.label, e.text) }
+    else { dated(e.title, e.dates); for (const b of e.bullets) bullet(b.text) }
+    y -= size * 0.2
+  }
   title('PROJECTS')
-  for (const p of pick(base.projects, job.projects)) { dated(p.title); bullet(p.text) }
-  title('CERTIFICATIONS'); for (const c of certLines(base, job)) text([[c, font]])
-  title('EDUCATION'); for (const e of base.education) { dated(e.title, e.dates); text([[e.place, font]]) }
+  for (const p of r.projects) { dated(p.title); bullet(p.text) }
+  title('CERTIFICATIONS'); for (const c of r.certifications) text([[c, font]])
+  title('EDUCATION'); for (const e of r.education) { dated(e.title, e.dates); text([[e.place, font]]) }
   return doc
 }

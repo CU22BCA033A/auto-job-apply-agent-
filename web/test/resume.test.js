@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PDFDocument } from 'pdf-lib'
-import { resumePdf } from '../lib/resume.js'
+import { resumeParts, resumePdf } from '../lib/resume.js'
 
 const base = {
   name: 'Asha Example', contact: ['Pune, India | asha@example.com'],
@@ -18,4 +18,16 @@ test('a long resume is made smaller until it fits one page', async () => {
 
 test('an unknown key in the order for a job is ignored', async () => {
   assert.ok((await resumePdf(base, { headline: 'Analyst', summary: 'x', skills: ['b', 'zzz'], projects: [] })).length > 500)
+})
+
+test('virtual programs become one short line, in the order of the job', () => {
+  const forage = { k: 'forage', title: 'Virtual Programs', dates: '', bullets: [{ k: 'tata', text: 'Tata (Cybersecurity): Practised a lot.' }, { k: 'new', text: 'Acme (Risk): Wrote a report.' }] }
+  const [, line] = resumeParts({ ...base, experience: [...base.experience, forage] }, { forage: ['new', 'tata'] }).experience
+  assert.deepEqual(line, { bullets: [], label: 'Virtual Experience (Forage)', text: 'Acme, Tata (incident triage)' })
+})
+
+test('a very long resume still has one page', async () => {
+  const have = Array.from({ length: 150 }, (_, i) => `Confirmed skill number ${i}`)
+  const doc = await PDFDocument.load(await resumePdf(base, { headline: 'Analyst', summary: 'Long summary text. '.repeat(60), have }))
+  assert.equal(doc.getPageCount(), 1)
 })
