@@ -35,7 +35,7 @@ export async function load() {
     if (error) throw error
     if (seen !== changes || saving) return // something was pressed meanwhile, so this copy is already old
     const desk = data as Desk
-    if (!desk.profile) { keep(null); return set({ phase: 'stranger', desk: null }) }
+    if (!desk.profile) { return set({ phase: 'stranger', desk: null }) }
     keep(desk); set({ phase: 'in', desk, offline: false })
   } catch { set(state.desk ? { offline: true } : { phase: 'broken' }) }
 }

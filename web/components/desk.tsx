@@ -22,7 +22,7 @@ export function Desk() {
   useEffect(() => { document.title = phase === 'in' ? `${name} | Job desk` : 'Job desk' }, [name, phase])
 
   if (phase === 'out') return <Login />
-  if (phase === 'stranger') return <Gate title="This account has no job desk" text="Sign out, then sign in with the email address that owns this website."><button className="btn main" onClick={signOut}>Sign out</button></Gate>
+  if (phase === 'stranger') return <Gate title="This account has no job desk" text="Sign out, then sign in with the email address that owns this website."><button className="btn main" onClick={signOut}>Sign out</button><Backup /></Gate>
   if (phase === 'broken') return <Gate title="Your jobs could not be loaded" text="The connection or the database is not answering. Try again in a minute."><button className="btn main" onClick={load}>Try again</button><Backup /></Gate>
 
   const count: Record<string, number> = desk ? { '/': desk.jobs.filter(j => j.status === 'needs_you').length, '/jobs': desk.jobs.filter(j => j.status === 'new').length, '/details': desk.questions.filter(q => !q.answer).length } : {}
