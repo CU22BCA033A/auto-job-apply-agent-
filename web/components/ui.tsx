@@ -57,6 +57,8 @@ const PATHS = {
   sent: 'M20 4 10.5 13.5M20 4l-6 16-3.5-6.5L4 10z',
   me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.4 3.8-5 7.5-5s6.7 1.600 7.5 5',
   skills: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.700-5 2.700 1.100-5.500L4 9.700 9.600 9z',
+  plus: 'M12 5.500v13M5.500 12h13',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
   back: 'M14.500 5.500 8 12l6.500 6.500',
 }
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>

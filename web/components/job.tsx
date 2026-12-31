@@ -1,19 +1,16 @@
 'use client'
 import { useState } from 'react'
-import { day, match, newerResume, NEXT_STEP, ownerStep, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question } from '@/lib/data'
-import { carryOn, newResume, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
+import { day, match, newerResume, NEXT_STEP, ownerStep, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question, type Skill } from '@/lib/data'
+import { carryOn, know, newResume, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
 import { saveResume, useResume } from '@/lib/files'
 import { Decide } from './actions'
 import { Paper } from './paper'
-import { Know } from './skills'
 import { A, Badge, Closing, Copy, Icon, Match, Status, Sure } from './ui'
 
 export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: () => void }) {
   const base = desk.profile!.resume, pdf = useResume(j, base), m = match(j)
   const asks = desk.questions.filter(q => q.job_id === j.id && !q.answer), general = desk.questions.filter(q => q.job_id === null && !q.answer).length
   const events = desk.activity.filter(e => e.job_id === j.id).slice(0, 30), own = j.approved_resume ?? j.resume
-  const names = new Set(j.missing.flatMap(k => k.split(' / '))), can = desk.skills.filter(s => names.has(s.name)), known = new Set(can.map(s => s.name))
-  const rest = j.missing.filter(k => !k.split(' / ').some(n => known.has(n)))
   const get = () => { saveResume(j, base).catch(() => say('The resume could not be made. Try again.', { bad: true })) }
   const mine = (text: string) => <Sure sure="Yes, I submitted it" onSure={() => { sentMyself(j.id).then(ok => ok && say(`${j.company} is now under Applications.`)) }}>{text}</Sure>
   const back = (text: string) => <button className="btn" onClick={() => reopen(j.id)}>{text}</button>
@@ -58,10 +55,7 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
 
     {m.all > 0 && <section><h2>Resume match: {percent(j)}%</h2><div className="bar" aria-hidden="true"><i style={{ width: `${percent(j)}%` }} /></div>
       <p>{m.have} of the {m.all} keywords in this job are on your resume. This is our own count, because employers don't publish their scores.</p>
-      <ul className="chips">{j.covered.map(k => <li key={k}>{k}</li>)}</ul>
-      {j.missing.length > 0 && <><h3>Not on your resume yet</h3>{can.length > 0 && <><p className="soft">Mark what you know, and it goes on this resume at once. Employers ask about these in interviews, so choose what you can explain.</p>
-        <ul className="know">{can.map(s => <Know key={s.name} skill={s} />)}</ul></>}
-        {rest.length > 0 && <ul className="chips no">{rest.map(k => <li key={k}>{k}</li>)}</ul>}</>}</section>}
+      <Keywords desk={desk} job={j} /></section>}
 
     <section className="sheet"><div><h2>Resume for this job</h2></div>
       <div className="acts"><a className="btn" href={pdf} target="_blank" aria-disabled={!pdf}>Read the PDF</a><button className="btn" onClick={get}>Download</button></div>
@@ -74,6 +68,24 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
     {events.length > 0 && <section><h2>History</h2><ul className="log">{events.map(e => <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}<time>{time(e.at)}</time></li>)}</ul></section>}
     {j.status === 'new' && <div className="acts">{mine('I already applied to this')}</div>}
   </article>
+}
+
+/** The keywords of a job. One click on a missing one says "I know this", and a second click takes it back. */
+function Keywords({ desk, job: j }: { desk: Desk; job: Job }) {
+  // A clicked word stays in its place until the page is opened again, so the list doesn't jump under the finger.
+  const [first] = useState(j.missing), missing = [...new Set([...first, ...j.missing])], names = [...new Set(missing.flatMap(k => k.split(' / ')))]
+  const can = names.flatMap(n => desk.skills.find(s => s.name === n) ?? []), known = new Set(can.map(s => s.name))
+  const rest = missing.filter(k => !k.split(' / ').some(n => known.has(n)))
+  const list = (kind: Skill['kind']) => can.filter(s => s.kind === kind).map(s => {
+    const on = s.level === 'use' || s.level === 'basics'
+    return <li key={s.name}><button type="button" aria-pressed={on} onClick={() => know(s.name, on ? null : 'use')}><Icon name={on ? 'check' : 'plus'} />{s.name}</button></li>
+  })
+  const skills = list('skill'), certs = list('cert')
+  return <><ul className="chips">{j.covered.filter(k => !known.has(k)).map(k => <li key={k}>{k}</li>)}</ul>
+    {skills.length > 0 && <><h3>Do you know any of these?</h3><p className="soft">Click each one you know, and it goes on every resume that needs it. Click again to take it off. Employers ask about these in interviews, so choose what you can explain. If you know only the basics, say so on the <A href="/skills">Skills page</A>.</p>
+      <ul className="chips pick">{skills}</ul></>}
+    {certs.length > 0 && <><h3>Do you have any of these certificates?</h3><p className="soft">Click only the ones you have already passed.</p><ul className="chips pick">{certs}</ul></>}
+    {rest.length > 0 && <><h3>Also asked for</h3><ul className="chips no">{rest.map(k => <li key={k}>{k}</li>)}</ul></>}</>
 }
 
 export function Ask({ q }: { q: Question }) {
