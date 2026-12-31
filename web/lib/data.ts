@@ -47,9 +47,9 @@ export const deadline = (j: Pick<Job, 'closes'>) => {
   return n < 0 ? 'Closing date has passed' : n === 0 ? 'Closes today' : n === 1 ? 'Closes tomorrow' : `Closes ${day(j.closes)}`
 }
 export const posted = (j: Pick<Job, 'posted'>) => {
-  if (!j.posted) return 'No posting date'
+  if (!j.posted) return 'Posting date not known'
   const n = -daysTo(j.posted)
-  return n <= 0 ? 'Posted today' : n === 1 ? 'Posted yesterday' : n < 14 ? `Posted ${n} days ago` : `Posted ${day(j.posted)}`
+  return `Posted ${day(j.posted)}, ${n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`}`
 }
 export const isFresh = (j: Job) => Date.now() - Date.parse(j.found_at) < 864e5
 export const match = (j: Job) => {

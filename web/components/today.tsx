@@ -1,14 +1,16 @@
 'use client'
 import { useState } from 'react'
-import { daysTo, deadline, match, NEXT_STEP, posted, time, urgent, wanted, type Desk, type Job } from '@/lib/data'
+import { daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, time, urgent, wanted, type Desk, type Job, type Sort } from '@/lib/data'
 import { addLead, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
+import { keep, recall } from './jobs'
 import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
 
 export function Today({ desk }: { desk: Desk }) {
   const { jobs, questions, activity, search, leads } = desk
   const is = (...s: Job['status'][]) => jobs.filter(j => s.includes(j.status))
-  const stuck = is('needs_you').sort(urgent), fresh = is('new').sort(urgent), queue = is('approved', 'applying'), sent = is('submitted')
+  const [sort, setSort] = useState<Sort>(() => recall().sort)
+  const stuck = is('needs_you').sort(sorter(sort)), fresh = is('new').sort(urgent), queue = is('approved', 'applying'), sent = is('submitted')
   const open = questions.filter(q => !q.answer && q.job_id === null), [top, ...rest] = fresh
   const chase = sent.filter(j => j.follow_up && daysTo(j.follow_up) <= 0 && ['Submitted', 'Test', 'Interview'].includes(j.stage ?? ''))
   const talks = sent.filter(j => j.stage === 'Interview' || j.stage === 'Offer').length
@@ -26,8 +28,9 @@ export function Today({ desk }: { desk: Desk }) {
     </ol>
 
     <div className="cols"><div>
-      {stuck.length > 0 && <section><h2>Needs you</h2><ul className="todo">{stuck.map(j => (
-        <li key={j.id}><Badge name={j.company} /><div className="what"><strong><A href={`/jobs/${j.id}`}>{j.role}</A></strong><span>{j.company}</span><span className="when">{j.needs_url ? 'Finish it on their page' : 'Answer a question'}<Closing job={j} /></span></div>
+      {stuck.length > 0 && <section><div className="listhead"><h2>Needs you</h2>
+        <label><span>Sort by</span><select value={sort} onChange={e => { const s = e.target.value as Sort; setSort(s); keep({ ...recall(), sort: s }) }}>{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div><ul className="todo">{stuck.map(j => (
+        <li key={j.id}><Badge name={j.company} /><div className="what"><strong><A href={`/jobs/${j.id}`}>{j.role}</A></strong><span>{j.company} · {j.location}</span><span className="when">{posted(j)}<Closing job={j} /></span></div>
           <div className="acts"><A className="btn main" href={`/jobs/${j.id}`}>{j.needs_url ? 'Finish it' : 'Answer'}</A>
             {j.needs_url && <Sure sure="Yes, I submitted it" onSure={() => { sentMyself(j.id).then(ok => ok && say(`${j.company} is now under Applications.`)) }}>I submitted it</Sure>}</div></li>))}</ul></section>}
 

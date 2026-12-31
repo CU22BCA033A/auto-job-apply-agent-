@@ -13,15 +13,18 @@ type View = { group: string; sort: Sort; place: Place; days: number; find: strin
 const FIRST: View = { group: 'new', sort: 'newest', place: 'any', days: 0, find: '' }
 const KEEP = 'job-desk-view'
 let kept: View | undefined
-const recall = (): View => {
+export const recall = (): View => {
   if (!kept) { let v = {}; try { v = JSON.parse(localStorage.getItem(KEEP) ?? '{}') } catch {} ; kept = { ...FIRST, ...v }
     if (!(kept.sort in SORTS)) kept.sort = 'newest'; if (!(kept.place in PLACES)) kept.place = 'any'; if (!(kept.days in DAYS)) kept.days = 0 }
   return kept
 }
 
+/** Remembers a choice for every page that lists jobs. */
+export const keep = (v: View) => { kept = v; const { sort, place, days } = v; try { localStorage.setItem(KEEP, JSON.stringify({ sort, place, days })) } catch {} }
+
 export function Jobs({ desk, id }: { desk: Desk; id?: number }) {
   const [view, setView] = useState(recall)
-  const change = (v: Partial<View>) => { kept = { ...view, ...v }; setView(kept); const { sort, place, days } = kept; try { localStorage.setItem(KEEP, JSON.stringify({ sort, place, days })) } catch {} }
+  const change = (v: Partial<View>) => { const next = { ...view, ...v }; setView(next); keep(next) }
   const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('show')
   useEffect(() => { if (asked && GROUPS.some(g => g[0] === asked)) { change({ group: asked }); history.replaceState(null, '', '/jobs') } }, [asked]) // eslint-disable-line
 
