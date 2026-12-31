@@ -20,7 +20,7 @@ SUBMIT = re.compile(r"^\s*(submit( (my |your )?(job )?application)?|apply( now)?
                     r"complete application|finish( application)?)\s*$", re.I)
 NEXT = re.compile(r"^\s*(next( step)?|continue|save (and|&) (continue|next)|proceed)\s*$", re.I)
 OPEN = re.compile(r"^\s*(apply( now| here| online)?|apply (for|to) (this|the) (job|role|position)|"
-                  r"i'?m interested|start (your )?application|apply manually)\s*$", re.I)
+                  r"i'?m interested|start (your )?application|apply manually|application( form)?)\s*$", re.I)
 DONE = re.compile(r"(thank(s| you) for (applying|your application|your interest|submitting)|"
                   r"application (has been |was |is )?(successfully )?(submitted|received|sent|complete)|"
                   r"success(fully)? (applied|submitted)|(we have|we've|we) received your application|"
@@ -28,6 +28,10 @@ DONE = re.compile(r"(thank(s| you) for (applying|your application|your interest|
 CLOSED = re.compile(r"(no longer (accepting|available|open|active)|(job|position|role|posting) (has been |is |was )?"
                     r"(closed|filled|expired|not found)|page (not found|you.{0,20}looking for))", re.I)
 CODE = re.compile(r"(verification|security|one[- ]time) code|code (was |has been |we )?sent|\botp\b", re.I)
+NO_COOKIES = re.compile(r"^\s*(decline|deny|reject)( all)?( cookies)?\s*$", re.I)
+# Sites guess these from your internet connection, so a value that is already there proves nothing.
+GUESSED = re.compile(r"\b(address|location|city|state|region|country)\b", re.I)
+PICTURE_CODE = re.compile(r"captcha|(characters|letters|text|code) (shown |you see )?in the (image|picture)", re.I)
 RESUME = re.compile(r"\b(resume|résumé|cv|curriculum)\b|resume", re.I)
 NOT_RESUME = re.compile(r"cover|letter|photo|picture|autofill|auto-fill|transcript|certificate|portfolio", re.I)
 
@@ -147,6 +151,26 @@ def _forms(page):
     return found
 
 
+def direct(url: str) -> str:
+    """The page with the form itself, on sites that keep it apart from the posting."""
+    if re.fullmatch(r"https://apply\.workable\.com/[^/]+/j/[^/?#]+/?", url):
+        return url.rstrip("/") + "/apply/"
+    if re.fullmatch(r"https://jobs(\.eu)?\.lever\.co/[^/]+/[0-9a-f-]{36}/?", url):
+        return url.rstrip("/") + "/apply"
+    return url
+
+
+def _decline_cookies(page):
+    """A cookie notice can cover the form. Say no to everything that is optional."""
+    button = _button(page.main_frame, NO_COOKIES)
+    if button:
+        try:
+            button.click(timeout=3000)
+            page.wait_for_timeout(500)
+        except Error:
+            pass
+
+
 def _open_form(page):
     """Return the tab with the form, pressing the posting's own Apply button if needed."""
     for _ in range(3):
@@ -187,9 +211,12 @@ def _tick(frame, number):
     box = _at(frame, number)
     if box.is_checked():
         return
-    if box.is_visible():
-        box.check(timeout=5000)
-    else:  # A styled control: press its label, as a person would.
+    try:
+        if box.is_visible():
+            return box.check(timeout=2500)
+    except Error:
+        pass
+    if not box.is_checked():  # A styled control: press its label, as a person would.
         box.evaluate("e => (document.querySelector(`label[for=\"${CSS.escape(e.id)}\"]`) || e.closest('label') || e).click()")
 
 
@@ -219,6 +246,21 @@ def _combo(frame, item, answer):
         box.fill("")
     box.press("Escape")
     return False, names
+
+
+def _place(frame, box, answer) -> bool:
+    """A place typed into a plain box. Some sites empty it again unless you pick from their list."""
+    box.click(timeout=5000)
+    box.fill("")
+    box.press_sequentially(answer, delay=60)
+    found = frame.locator(".dropdown-results > *, [role=option]")
+    for _ in range(12):
+        frame.wait_for_timeout(300)
+        for i, name in enumerate(found.all_inner_texts()):
+            if name.strip().lower().startswith(answer.lower()) and found.nth(i).is_visible():
+                found.nth(i).click(timeout=5000)
+                return bool(box.input_value().strip())
+    return bool(box.input_value().strip())
 
 
 def _fill(frame, item, answer) -> bool:
@@ -257,8 +299,12 @@ def _fill(frame, item, answer) -> bool:
         if pay and 0 < float(digits[0]) < 1000 and not re.search(r"\blpa\b|lakh|lac\b", item["label"], re.I):
             return False  # "4.5" would be read as rupees. You are asked for the amount it wants.
         answer = digits[0]
+    if kind == "text" and re.search(r"\b(location|city)\b", item["label"], re.I) and not box.input_value():
+        return _place(frame, box, answer)
     if box.input_value() != answer:
         box.fill(answer, timeout=5000)
+    if kind == "text" and answers.topics(item["label"]) & {"current_pay", "expected_pay"} and box.input_value() != answer:
+        return False  # The site dropped the unit: "4.5 LPA" became "4.5", which would be read as rupees.
     return bool(box.input_value().strip())
 
 
@@ -275,7 +321,8 @@ def _fill_page(frame, fields, profile, own) -> list[dict]:
                 done = _fill(frame, item, answer)
             except Error:
                 done = False
-        if done or not item["required"] or (item["filled"] and not answer):
+        if done or not item["required"] or (
+                item["filled"] and not answer and not GUESSED.search(item["label"])):
             continue
         options = item["options"]
         if item["type"] == "combo" and not options:
@@ -295,7 +342,7 @@ def run(page, job: dict, profile: dict, approved, stop_before_submit: bool = Fal
     approved is not sent.
     """
     host = urlparse(job["url"]).hostname or ""
-    page.goto(job["url"], wait_until="domcontentloaded", timeout=60000)
+    page.goto(direct(job["url"]), wait_until="domcontentloaded", timeout=60000)
     if any(host == s or host.endswith("." + s) for s in MANUAL_SITES):
         return Result("needs_you", "This site doesn't allow automated applying. The page is open: "
                                    "apply there and upload the resume shown on this card."), page
@@ -307,6 +354,7 @@ def run(page, job: dict, profile: dict, approved, stop_before_submit: bool = Fal
         return Result("needs_you", "I could not find a form I can fill, or the site wants you to sign in. "
                                    "The page is open: finish it there with the resume shown on this card."), page
     page, uploaded = form, False
+    _decline_cookies(page)
     own = job["answers"]
     for _ in range(8):  # pages of one form
         forms = _forms(page)
@@ -322,6 +370,9 @@ def run(page, job: dict, profile: dict, approved, stop_before_submit: bool = Fal
         again = frame.evaluate(SCAN)
         if {(f["label"], f["type"]) for f in again} - {(f["label"], f["type"]) for f in fields}:
             fields, ask = again, _fill_page(frame, again, profile, own)
+        if any(PICTURE_CODE.search(q["label"]) for q in ask):
+            return Result("needs_you", "This site asks you to type the letters from a picture (a CAPTCHA), "
+                                       "so nothing was sent. Apply on its page with the resume on this card."), page
         if ask:
             return Result("needs_answers", "The form asks something I don't know yet.", ask), page
         files = [f for f in frame.evaluate(SCAN) if f["type"] == "file" and f["required"] and not f["filled"]]
