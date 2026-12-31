@@ -26,7 +26,7 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       <p>{j.needs_account
         ? `${ownerStep(j)} One press saves your resume and opens their page, and your answers stay here to copy.`
         : ownerStep(j) ? `${ownerStep(j)} After you approve, open their page from here and finish it with this resume and these answers.`
-        : !SENDING ? `Approving allows Claude to send this resume and these answers to ${j.company}. Claude is not connected to employer sites yet, so it waits until then, or you can submit it yourself.`
+        : !SENDING ? `Approving allows Claude to send this resume and these answers to ${j.company}. Automatic sending is paused right now, so it waits until that is back, or you can submit it yourself.`
           : `Approving lets Claude send this resume and these answers to ${j.company}. If their site stops Claude, you get a link to finish it.`}</p>
       {j.earlier_yes && <p><b>You said yes on {day(j.earlier_yes)}</b>, before Claude could submit. Approve it again to go ahead.</p>}
       {general > 0 && <p>{general} of your <A href="/details">general questions</A> {general > 1 ? 'have' : 'has'} no answer yet.</p>}

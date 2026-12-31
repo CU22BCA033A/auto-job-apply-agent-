@@ -20,9 +20,9 @@ export type Desk = {
 }
 
 /* True while a schedule picks up approved jobs and sends them, as in RUNBOOK.md. */
-export const SENDING: boolean = true
+export const SENDING: boolean = false
 export const NEXT_STEP = SENDING ? 'Claude checks for approved jobs every hour, and sends the ones it can.'
-  : 'Claude is not connected to employer sites yet, so nothing has been sent.'
+  : 'Automatic sending is paused right now, so nothing is being sent.'
 
 /** Sites whose last step only a person can do, found by trying their forms. Empty when Claude can try the whole form. */
 export const ownerStep = (j: Pick<Job, 'company' | 'apply_url' | 'needs_account'>) => {
