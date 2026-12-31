@@ -2,7 +2,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { csv, day, daysTo, STAGES, type Desk as Data } from '@/lib/data'
-import { configured, hush, load, signIn, signOut, start, useDesk } from '@/lib/store'
+import { copy, configured, hush, load, signIn, signOut, start, useDesk } from '@/lib/store'
 import { download } from '@/lib/files'
 import { Ask } from './job'
 import { Skills } from './skills'
@@ -23,7 +23,7 @@ export function Desk() {
 
   if (phase === 'out') return <Login />
   if (phase === 'stranger') return <Gate title="This account has no job desk" text="Sign out, then sign in with the email address that owns this website."><button className="btn main" onClick={signOut}>Sign out</button></Gate>
-  if (phase === 'broken') return <Gate title="Your jobs could not be loaded" text="The connection or the database is not answering. Try again in a minute."><button className="btn main" onClick={load}>Try again</button></Gate>
+  if (phase === 'broken') return <Gate title="Your jobs could not be loaded" text="The connection or the database is not answering. Try again in a minute."><button className="btn main" onClick={load}>Try again</button><Backup /></Gate>
 
   const count: Record<string, number> = desk ? { '/': desk.jobs.filter(j => j.status === 'needs_you').length, '/jobs': desk.jobs.filter(j => j.status === 'new').length, '/details': desk.questions.filter(q => !q.answer).length } : {}
   return <div className="shell">
@@ -31,7 +31,7 @@ export function Desk() {
       <nav aria-label="Main">{PAGES.map(([href, label, icon]) => <A key={href} href={href} aria-current={here && part === href ? 'page' : undefined}><Icon name={icon} /><span>{label}</span>{count[href] ? <b>{count[href]}</b> : null}</A>)}</nav>
       <button className="out" onClick={signOut}>Sign out</button></aside>
     <main className={part === '/jobs' ? 'full' : ''}>
-      {offline && <p className="offline" role="status">You are offline, or the database is not answering. This is the last saved copy.</p>}
+      {offline && <p className="offline" role="status">You are offline, or the database is not answering. This is the last saved copy. Please don't sign out. <Backup /></p>}
       {!here || !desk ? <Skeleton /> : part === '/jobs' ? <Jobs desk={desk} id={id} /> : part === '/applications' ? <Applications desk={desk} /> : part === '/skills' ? <Skills desk={desk} /> : part === '/details' ? <Details desk={desk} /> : <Today desk={desk} />}
     </main>
     <div className="toasts" role="status">{toast && <Note key={toast.id} {...toast} />}</div>
@@ -46,6 +46,12 @@ const Skeleton = () => <div className="loading" role="status" aria-label="Loadin
 const Gate = ({ title, text, children }: { title: string; text: string; children: React.ReactNode }) =>
   <main className="gate"><div className="gatebox"><Logo /><h1>{title}</h1><p>{text}</p>{children}</div></main>
 
+/** Saves this browser's copy of everything as a file, so that a lost database can be filled again. */
+function Backup() {
+  const [has, set] = useState(false); useEffect(() => set(Boolean(copy())), [])
+  return has && <button type="button" className="btn small" onClick={() => download(URL.createObjectURL(new Blob([copy()!], { type: 'application/json' })), 'job-desk-backup.json')}>Save my data to a file</button>
+}
+
 function Login() {
   const [email, setEmail] = useState(''), [word, setWord] = useState(''), [busy, setBusy] = useState(false), [bad, setBad] = useState('')
   if (!configured) return <Gate title="Almost there" text="In Vercel, open Settings, then Environment Variables, add the two values from the setup guide, and deploy again."><></></Gate>
@@ -54,7 +60,7 @@ function Login() {
       <label><span>Email</span><input name="email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label><span>Password</span><input name="password" type="password" autoComplete="current-password" required value={word} onChange={e => setWord(e.target.value)} /></label>
       {bad && <p className="problem" role="alert">{bad}</p>}
-      <button className="btn main big" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button></form></Gate>
+      <button className="btn main big" disabled={busy}>{busy ? 'Signing in' : 'Sign in'}</button></form><Backup /></Gate>
 }
 
 function Applications({ desk }: { desk: Data }) {

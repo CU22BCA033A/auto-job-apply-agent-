@@ -20,7 +20,9 @@ export const useDesk = () => useSyncExternalStore(f => { heard.add(f); return ()
 
 const KEEP = 'job-desk'
 const keep = (desk: Desk | null) => { try { if (desk) localStorage.setItem(KEEP, JSON.stringify(desk)); else localStorage.removeItem(KEEP) } catch {} }
-const signedOut = () => { keep(null); set({ phase: 'out', desk: null, offline: false }) }
+// Only the Sign out button deletes this browser's copy, because it can be the last one when the database is lost.
+let leaving = false
+const signedOut = () => { if (leaving) keep(null); set({ phase: 'out', desk: null, offline: false }) }
 
 let changes = 0, saving = 0
 export async function load() {
@@ -60,7 +62,8 @@ export async function signIn(email: string, password: string) {
   if (error) return error.status === 400 ? 'That email or password is not right.' : 'Sign-in is not working right now. Try again in a minute.'
   await load(); return ''
 }
-export async function signOut() { await db().auth.signOut({ scope: 'local' }); signedOut() }
+export async function signOut() { leaving = true; await db().auth.signOut({ scope: 'local' }); signedOut(); leaving = false }
+export const copy = () => { try { return localStorage.getItem(KEEP) } catch { return null } }
 
 let toasts = 0
 export const say = (text: string, more: Partial<Toast> = {}) => set({ toast: { text, id: ++toasts, ...more } })
