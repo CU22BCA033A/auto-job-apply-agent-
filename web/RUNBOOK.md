@@ -4,7 +4,7 @@ Work through the database connector. Never insert into `approvals`, never change
 
 ## 1. Apply to approved jobs
 
-While `SENDING` in `lib/data.ts` is false, the website tells the owner that nothing is sent yet. Set it to true only when a look-only run has filled a real employer form correctly and a schedule runs these steps.
+`SENDING` in `lib/data.ts` is true while an hourly schedule runs these steps. Set it to false if that schedule stops, because the website then says that nothing is sent. `ownerStep` in the same file lists the sites whose last step only the owner can do.
 
 ```sql
 select a.job_id, j.company, j.role, p.apply_url, p.approved_at, p.answers, p.resume, j.file_name,

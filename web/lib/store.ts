@@ -88,7 +88,7 @@ const now = () => new Date().toISOString()
 
 export const approve = (id: number) => save(job(id, j => ({
   status: j.needs_account ? 'needs_you' : 'approved', approved_at: now(), approved_answers: j.all_answers, approved_resume: j.resume, approved_base: null,
-  needs: j.needs_account ? 'This employer only takes applications from a signed-in account, so this one needs you. Your resume and answers are ready below.' : null,
+  needs: j.needs_account ? 'This one needs you. Your resume and answers are ready below.' : null,
   needs_url: j.needs_account ? j.apply_url : null,
 })), call('approve_job', { job: id }))
 const undone = { approved_at: null, approved_answers: null, approved_resume: null, approved_base: null, needs: null, needs_url: null }

@@ -19,10 +19,20 @@ export type Desk = {
   leads: { id: number; url: string; status: string; reason: string }[]
 }
 
-/* Turn this on only after a real employer form has been filled and checked in the cloud browser. */
-export const SENDING: boolean = false
-export const NEXT_STEP = SENDING ? 'Claude applies on its next check.'
+/* True while a schedule picks up approved jobs and sends them, as in RUNBOOK.md. */
+export const SENDING: boolean = true
+export const NEXT_STEP = SENDING ? 'Claude checks for approved jobs every hour, and sends the ones it can.'
   : 'Claude is not connected to employer sites yet, so nothing has been sent.'
+
+/** Sites whose last step only a person can do, found by trying their forms. Empty when Claude can try the whole form. */
+export const ownerStep = (j: Pick<Job, 'company' | 'apply_url' | 'needs_account'>) => {
+  const host = /^https?:\/\/([^/?#]+)/.exec(j.apply_url)?.[1] ?? '', at = (h: string) => host === h || host.endsWith(`.${h}`)
+  if (at('keka.com') || (at('zohorecruit.in') && j.company === 'Kratikal')) return `The ${j.company} form ends with a picture check (CAPTCHA) that only you can do.`
+  if (at('smartrecruiters.com')) return `The ${j.company} site doesn't let Claude fill in its form.`
+  if (at('o2intel.com')) return `${j.company} takes applications by email, so you send this one yourself.`
+  if (at('sechire.net')) return `Claude could not open the ${j.company} form.`
+  return j.needs_account ? `${j.company} only takes applications from your own account.` : ''
+}
 
 export const STAGES = ['Submitted', 'Test', 'Interview', 'Offer', 'Rejected', 'No reply'] as const
 export const LABEL: Record<Status, string> = {

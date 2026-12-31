@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { day, match, newerResume, NEXT_STEP, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question } from '@/lib/data'
+import { day, match, newerResume, NEXT_STEP, ownerStep, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question } from '@/lib/data'
 import { carryOn, newResume, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
 import { saveResume, useResume } from '@/lib/files'
 import { Decide } from './actions'
@@ -27,7 +27,8 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
 
     {j.status === 'new' && <section className="panel"><h2>Should Claude apply for you?</h2>
       <p>{j.needs_account
-        ? `${j.company} only takes applications from your own account. One press saves your resume and opens their page, and your answers stay here to copy.`
+        ? `${ownerStep(j)} One press saves your resume and opens their page, and your answers stay here to copy.`
+        : ownerStep(j) ? `${ownerStep(j)} After you approve, open their page from here and finish it with this resume and these answers.`
         : !SENDING ? `Approving allows Claude to send this resume and these answers to ${j.company}. Claude is not connected to employer sites yet, so it waits until then, or you can submit it yourself.`
           : `Approving lets Claude send this resume and these answers to ${j.company}. If their site stops Claude, you get a link to finish it.`}</p>
       {j.earlier_yes && <p><b>You said yes on {day(j.earlier_yes)}</b>, before Claude could submit. Approve it again to go ahead.</p>}
@@ -35,12 +36,12 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       <Decide job={j} base={base} then={next} /></section>}
 
     {j.status === 'approved' && <section className="panel"><h2>Approved{j.approved_at && ` ${time(j.approved_at)}`}</h2>
-      <p>{NEXT_STEP} {!SENDING && "If you don't want to wait, submit it yourself with the resume and answers here."}</p>
-      <div className="acts">{!SENDING && there(j.apply_url)}{mine('I submitted it')}{back('Take back my approval')}</div></section>}
+      <p>{ownerStep(j) ? `${ownerStep(j)} Download the resume here, and submit it on their page with the answers below.` : NEXT_STEP} {!SENDING && "If you don't want to wait, submit it yourself with the resume and answers here."}</p>
+      <div className="acts">{(!SENDING || ownerStep(j)) && there(j.apply_url)}{mine('I submitted it')}{back('Take back my approval')}</div></section>}
     {j.status === 'applying' && <section className="panel"><h2>Claude is applying now</h2><p>This page updates by itself when it is done.</p></section>}
 
     {j.status === 'needs_you' && <section className="panel turn"><h2>Your turn</h2>
-      {j.needs_url ? <><ol className="steps"><li><button className="link" onClick={get}>Download your resume</button> for this job.</li><li>Open {j.company}'s page, sign in, and fill it in with the answers below.</li><li>Submit it there, then press "I submitted it" here.</li></ol>
+      {j.needs_url ? <>{ownerStep(j) && <p>{ownerStep(j)}</p>}<ol className="steps"><li><button className="link" onClick={get}>Download your resume</button> for this job.</li><li>Open {j.company}'s page, and fill it in with the answers below.</li><li>Submit it there, then press "I submitted it" here.</li></ol>
         <div className="acts">{there(j.needs_url)}{mine('I submitted it')}{pass}</div></>
         : <><p>{j.needs}</p><p>{asks.length ? 'Answer below, then let Claude continue.' : 'Everything is answered. Claude can continue.'}</p>{asks.map(q => <Ask key={q.id} q={q} />)}
           <div className="acts">{asks.length === 0 && <button className="btn main" onClick={() => carryOn(j.id)}>Continue applying</button>}{pass}</div></>}</section>}
