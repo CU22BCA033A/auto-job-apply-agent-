@@ -4,7 +4,7 @@ const db = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
 const config: NextConfig = {
   poweredByHeader: false,
   // One prepared page serves every address, so opening any of them needs no server work.
-  rewrites: async () => ['/jobs', '/jobs/:id(\\d+)', '/applications', '/details', '/login'].map(source => ({ source, destination: '/' })),
+  rewrites: async () => ['/jobs', '/jobs/:id(\\d+)', '/applications', '/skills', '/details', '/login'].map(source => ({ source, destination: '/' })),
   headers: async () => [{
     source: '/:path*',
     headers: [

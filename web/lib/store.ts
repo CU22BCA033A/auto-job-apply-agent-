@@ -3,7 +3,7 @@
 // Pages and buttons use that copy, so nothing on screen waits for a server.
 import { createBrowserClient } from '@supabase/ssr'
 import { useSyncExternalStore } from 'react'
-import type { Desk, Job } from './data'
+import type { Desk, Job, Level } from './data'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 export const configured = Boolean(url && key)
@@ -45,7 +45,7 @@ export function start() {
   if (!configured) return set({ phase: 'out' })
   if (/(^|;\s*)sb-[^=]*-auth-token/.test(document.cookie)) try {
     const desk = JSON.parse(localStorage.getItem(KEEP) ?? 'null') as Desk | null
-    if (desk?.profile && Array.isArray(desk.jobs)) set({ phase: 'in', desk })
+    if (desk?.profile && Array.isArray(desk.jobs) && Array.isArray(desk.skills)) set({ phase: 'in', desk })
   } catch {}
   db().auth.onAuthStateChange(e => { if (e === 'SIGNED_OUT') signedOut() })
   load()
@@ -100,5 +100,9 @@ export const track = (id: number, stage: string, note: string, follow_up: string
   save(job(id, () => ({ stage, note, follow_up })), call('track_job', { job: id, new_stage: stage, new_note: note, new_follow_up: follow_up }))
 export const reply = (id: number, text: string) =>
   save(d => ({ ...d, questions: d.questions.map(q => (q.id === id ? { ...q, answer: text.trim() || null } : q)) }), call('answer_question', { question_id: id, new_answer: text }))
+export const know = (name: string, level: Level | null) =>
+  save(d => ({ ...d, skills: d.skills.map(s => (s.name === name ? { ...s, level } : s)) }), call('answer_skill', { skill: name, answer: level }))
+export const newResume = (id: number) =>
+  save(job(id, j => ({ approved_resume: j.resume, approved_base: null, approved_at: now() })), call('approve_new_resume', { job: id }))
 export const addLead = (link: string) =>
   save(d => ({ ...d, leads: [{ id: -Date.now(), url: link, status: 'waiting', reason: '' }, ...d.leads] }), () => db().from('leads').insert({ url: link }))

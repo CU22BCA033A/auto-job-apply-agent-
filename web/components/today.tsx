@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { daysTo, deadline, match, NEXT_STEP, posted, time, urgent, type Desk, type Job } from '@/lib/data'
+import { daysTo, deadline, match, NEXT_STEP, posted, time, urgent, wanted, type Desk, type Job } from '@/lib/data'
 import { addLead, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
 import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
@@ -13,6 +13,7 @@ export function Today({ desk }: { desk: Desk }) {
   const chase = sent.filter(j => j.follow_up && daysTo(j.follow_up) <= 0 && ['Submitted', 'Test', 'Interview'].includes(j.stage ?? ''))
   const talks = sent.filter(j => j.stage === 'Interview' || j.stage === 'Offer').length
   const first = desk.profile!.details['First name'] ?? desk.profile!.details['Name']?.split(' ')[0]
+  const unsure = wanted(desk).filter(s => !s.level).length
   const m = top && match(top)
 
   return <>
@@ -43,6 +44,8 @@ export function Today({ desk }: { desk: Desk }) {
     </div><div>
       {open.length > 0 && <section className="card"><h2>{open.length} question{open.length > 1 ? 's' : ''} for you</h2>
         <p>Answer once, and the answer is used on every form.</p><A className="btn" href="/details">Answer now</A></section>}
+      {unsure > 0 && <section className="card"><h2>Raise your match</h2>
+        <p>Jobs ask for {unsure} skills that are not on your resume. Mark the ones you know, and they are added to every job that wants them.</p><A className="btn" href="/skills">Check the skills</A></section>}
       {queue.length > 0 && <section className="card"><h2>{queue.length} waiting for Claude</h2><p className="soft">{NEXT_STEP}</p>
         <ul className="plain">{queue.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}
       {chase.length > 0 && <section className="card"><h2>Follow up</h2><ul className="plain">{chase.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}

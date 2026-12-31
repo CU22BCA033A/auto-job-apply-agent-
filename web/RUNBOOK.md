@@ -42,4 +42,8 @@ Check each row in `leads` with `status = 'waiting'`. Add the job, or set `not su
 
 Look for new entry-level openings, open the employer's page for each, and insert good ones into `jobs` with the next free `id`. `answers` holds only what differs from the general `questions`. `resume` holds `headline`, `summary`, and the order of `skills`, `intern`, `forage` and `projects` by their keys in `profile.resume`. State only what the profile supports. Set `needs_account` when the site only accepts signed-in applicants. Set `posted` to the date the employer or a job site first showed the job, and leave it empty when only an "updated" date is known.
 
+`covered` and `missing` hold the job's keywords. Every covered one must stand on the resume word for word: put those that the profile proves but words differently in `resume.keys`, shown as Core Skills. In `missing`, use the names already in `skills`, and ` / ` between alternatives (`Docker / Kubernetes`). New names are added to `skills` by themselves. Then set `kind` to `cert` for certificates, or to `fact` for things that are not a skill, such as years of work.
+
+Only the owner answers `skills`. A confirmed skill joins every resume that needs it, through the `board` view. An approved job keeps the approved resume until the owner accepts the new one.
+
 Finish with one row in `searches`: how many were looked at and how many were added.

@@ -1,15 +1,19 @@
 'use client'
 import { useState } from 'react'
-import { day, match, NEXT_STEP, posted, SENDING, STAGES, time, type Desk, type Job, type Question } from '@/lib/data'
-import { carryOn, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
+import { day, match, newerResume, NEXT_STEP, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question } from '@/lib/data'
+import { carryOn, newResume, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
 import { saveResume, useResume } from '@/lib/files'
 import { Decide } from './actions'
+import { Paper } from './paper'
+import { Know } from './skills'
 import { A, Badge, Closing, Copy, Icon, Match, Status, Sure } from './ui'
 
 export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: () => void }) {
   const base = desk.profile!.resume, pdf = useResume(j, base), m = match(j)
   const asks = desk.questions.filter(q => q.job_id === j.id && !q.answer), general = desk.questions.filter(q => q.job_id === null && !q.answer).length
   const events = desk.activity.filter(e => e.job_id === j.id).slice(0, 30), own = j.approved_resume ?? j.resume
+  const names = new Set(j.missing.flatMap(k => k.split(' / '))), can = desk.skills.filter(s => names.has(s.name)), known = new Set(can.map(s => s.name))
+  const rest = j.missing.filter(k => !k.split(' / ').some(n => known.has(n)))
   const get = () => { saveResume(j, base).catch(() => say('The resume could not be made. Try again.', { bad: true })) }
   const mine = (text: string) => <Sure sure="Yes, I submitted it" onSure={() => { sentMyself(j.id).then(ok => ok && say(`${j.company} is now under Applications.`)) }}>{text}</Sure>
   const back = (text: string) => <button className="btn" onClick={() => reopen(j.id)}>{text}</button>
@@ -47,13 +51,23 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
     {j.status === 'closed' && <section className="panel"><h2>The employer closed this job</h2></section>}
     {asks.length > 0 && !['skipped', 'needs_you'].includes(j.status) && <section className="panel"><h2>This form asks</h2>{asks.map(q => <Ask key={q.id} q={q} />)}</section>}
 
-    <section className="sheet"><div><h2>Resume for this job</h2><p><b>{own.headline}</b></p><p className="soft">{own.summary}</p></div>
-      <div className="acts"><a className="btn" href={pdf} target="_blank" aria-disabled={!pdf}>Read the PDF</a><button className="btn" onClick={get}>Download</button></div></section>
+    {newerResume(j) && <section className="panel"><h2>A better resume is ready</h2>
+      <p>You approved an older version. The new one uses more of the words in this job's description, and matches {m.have} of {m.all} keywords.</p>
+      <div className="acts"><button className="btn main" onClick={() => { newResume(j.id).then(ok => ok && say(`${j.company} now gets the new resume.`)) }}>Use the new resume</button></div></section>}
+
+    {m.all > 0 && <section><h2>Resume match: {percent(j)}%</h2><div className="bar" aria-hidden="true"><i style={{ width: `${percent(j)}%` }} /></div>
+      <p>{m.have} of the {m.all} keywords in this job are on your resume. This is our own count, because employers don't publish their scores.</p>
+      <ul className="chips">{j.covered.map(k => <li key={k}>{k}</li>)}</ul>
+      {j.missing.length > 0 && <><h3>Not on your resume yet</h3>{can.length > 0 && <><p className="soft">Mark what you know, and it goes on this resume at once. Employers ask about these in interviews, so choose what you can explain.</p>
+        <ul className="know">{can.map(s => <Know key={s.name} skill={s} />)}</ul></>}
+        {rest.length > 0 && <ul className="chips no">{rest.map(k => <li key={k}>{k}</li>)}</ul>}</>}</section>}
+
+    <section className="sheet"><div><h2>Resume for this job</h2></div>
+      <div className="acts"><a className="btn" href={pdf} target="_blank" aria-disabled={!pdf}>Read the PDF</a><button className="btn" onClick={get}>Download</button></div>
+      <Paper base={j.approved_base ?? base} job={own} words={j.covered} /></section>
 
     {j.gap && <section><h2>Good to know</h2><p className="read">{j.gap}</p>{j.status_checked && <p className="read soft">{j.status_checked}</p>}
       <p><a href={j.apply_url} target="_blank" rel="noopener noreferrer">See the job on {j.company}'s site</a></p></section>}
-    {m.all > 0 && <section><h2>Your resume covers {m.have} of {m.all} keywords</h2><ul className="chips">{j.covered.map(k => <li key={k}>{k}</li>)}</ul>
-      {j.missing.length > 0 && <><h3>Not on your resume</h3><ul className="chips no">{j.missing.map(k => <li key={k}>{k}</li>)}</ul><p className="soft">These stay off because your details don't show them.</p></>}</section>}
     <section><h2>{j.status === 'submitted' && !j.by_owner ? 'Answers that were sent' : 'Answers to send'}</h2>
       <dl className="answers">{Object.entries(j.approved_answers ?? j.all_answers).map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd><Copy text={a} label={q} /></div>)}</dl></section>
     {events.length > 0 && <section><h2>History</h2><ul className="log">{events.map(e => <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}<time>{time(e.at)}</time></li>)}</ul></section>}

@@ -9,10 +9,12 @@ export type Job = {
   approved_answers: Record<string, string> | null; all_answers: Record<string, string>
 }
 export type Question = { id: number; job_id: number | null; question: string; hint: string; answer: string | null }
+export type Level = 'use' | 'basics' | 'no'
+export type Skill = { name: string; kind: 'skill' | 'cert'; level: Level | null }
 export type Event = { id: number; at: string; who: string; what: string; job_id: number | null }
 export type Desk = {
   profile: { details: Record<string, string>; resume: unknown } | null
-  jobs: Job[]; questions: Question[]; activity: Event[]
+  jobs: Job[]; skills: Skill[]; questions: Question[]; activity: Event[]
   search: { at: string; looked_at: number; added: number; note: string } | null
   leads: { id: number; url: string; status: string; reason: string }[]
 }
@@ -54,6 +56,17 @@ export const match = (j: Job) => {
   const all = j.covered.length + j.missing.length
   return { have: j.covered.length, all, part: all ? j.covered.length / all : 0 }
 }
+export const percent = (j: Job) => Math.round(100 * match(j).part)
+const live = (j: Job) => ['new', 'approved', 'needs_you'].includes(j.status)
+/** Skills that open jobs still miss, the most wanted first. */
+export const wanted = (d: Pick<Desk, 'jobs' | 'skills'>) => {
+  const jobs = new Map<string, number>()
+  for (const j of d.jobs) if (live(j)) for (const n of new Set([...j.covered, ...j.missing.flatMap(m => m.split(' / '))])) jobs.set(n, (jobs.get(n) ?? 0) + 1)
+  return d.skills.filter(s => jobs.has(s.name)).map(s => ({ ...s, jobs: jobs.get(s.name) ?? 0 }))
+    .sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name))
+}
+/** An approved job keeps its old resume until the owner accepts the newer one. */
+export const newerResume = (j: Job) => ['approved', 'needs_you'].includes(j.status) && j.approved_resume !== null && JSON.stringify(j.approved_resume) !== JSON.stringify(j.resume)
 /** Most urgent first: closing soon, then best match. */
 export const urgent = (a: Job, b: Job) => {
   const k = (j: Job) => (j.closes && daysTo(j.closes) >= 0 && daysTo(j.closes) <= 7 ? daysTo(j.closes) : 99)
