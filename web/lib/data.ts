@@ -72,6 +72,14 @@ export const match = (j: Job) => {
   return { have: j.covered.length, all, part: all ? j.covered.length / all : 0 }
 }
 export const percent = (j: Job) => Math.round(100 * match(j).part)
+export const GOAL = 95
+/** What stands between this resume and the goal: how many more skills the owner must know, and what no click can give. */
+export const toGoal = (j: Pick<Job, 'covered' | 'missing'>, skills: Skill[]) => {
+  const all = j.covered.length + j.missing.length, need = Math.max(0, Math.ceil(all * GOAL / 100) - j.covered.length)
+  const open = (n: string) => { const s = skills.find(x => x.name === n); return s?.kind === 'skill' && s.level !== 'no' }
+  const stuck = j.missing.filter(m => !m.split(' / ').some(open))
+  return { need, stuck, best: all ? Math.round(100 * (all - stuck.length) / all) : 0, can: j.missing.length - stuck.length >= need }
+}
 const live = (j: Job) => ['new', 'approved', 'needs_you'].includes(j.status)
 /** Skills that open jobs still miss, the most wanted first. */
 export const wanted = (d: Pick<Desk, 'jobs' | 'skills'>) => {

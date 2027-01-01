@@ -1,10 +1,10 @@
 'use client'
 import { useState, type ReactNode } from 'react'
-import { ago, daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, time, wanted, type Desk, type Job, type Sort } from '@/lib/data'
-import { addLead, checkAgain, say, sentMyself } from '@/lib/store'
+import { ago, daysTo, deadline, match, NEXT_STEP, posted, SORTS, GOAL, percent, sorter, time, wanted, type Desk, type Job, type Sort } from '@/lib/data'
+import { addLead, checkAgain, know, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
 import { DAYS, keep, recall, type View } from './jobs'
-import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
+import { A, Badge, Icon, Closing, JobRow, Match, Sure } from './ui'
 
 export function Today({ desk }: { desk: Desk }) {
   const { jobs, questions, activity, search, leads } = desk
@@ -17,7 +17,7 @@ export function Today({ desk }: { desk: Desk }) {
   const chase = sent.filter(j => j.follow_up && daysTo(j.follow_up) <= 0 && ['Submitted', 'Test', 'Interview'].includes(j.stage ?? ''))
   const talks = sent.filter(j => j.stage === 'Interview' || j.stage === 'Offer').length
   const first = desk.profile!.details['First name'] ?? desk.profile!.details['Name']?.split(' ')[0]
-  const unsure = wanted(desk).filter(s => !s.level).length
+  const unsure = wanted(desk).filter(s => !s.level), reached = [...undecided, ...waiting, ...queue].filter(j => percent(j) >= GOAL).length, open95 = undecided.length + waiting.length + queue.length
   const m = top && match(top)
 
   return <>
@@ -49,8 +49,10 @@ export function Today({ desk }: { desk: Desk }) {
     </div><div>
       {open.length > 0 && <section className="card"><h2>{open.length} question{open.length > 1 ? 's' : ''} for you</h2>
         <p>Answer once, and the answer is used on every form.</p><A className="btn" href="/details">Answer now</A></section>}
-      {unsure > 0 && <section className="card"><h2>Raise your match</h2>
-        <p>Jobs ask for {unsure} skills that are not on your resume. Mark the ones you know, and they are added to every job that wants them.</p><A className="btn" href="/skills">Check the skills</A></section>}
+      {unsure.length > 0 && <section className="card"><h2>Get your resumes to {GOAL}%</h2>
+        <p>{reached} of {open95} are there. These skills are missing most often. Click only the ones you really know.</p>
+        <ul className="chips pick">{unsure.filter(s => s.kind === 'skill').slice(0, 8).map(s => <li key={s.name}><button type="button" title={`Asked by ${s.jobs} jobs`} onClick={() => { know(s.name, 'use').then(ok => ok && say(`${s.name} is now on ${s.jobs} resume${s.jobs > 1 ? 's' : ''}.`, { undo: () => know(s.name, null) })) }}><Icon name="plus" />{s.name}</button></li>)}</ul>
+        <A className="more" href="/skills">See all {unsure.length} skills</A></section>}
       {queue.length > 0 && <section className="card"><h2>{queue.length} waiting for Claude</h2><p className="soft">{NEXT_STEP}</p>
         <ul className="plain">{queue.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}
       {chase.length > 0 && <section className="card"><h2>Follow up</h2><ul className="plain">{chase.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}

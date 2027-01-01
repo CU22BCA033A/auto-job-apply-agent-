@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { day, match, newerResume, NEXT_STEP, ownerStep, percent, posted, SENDING, STAGES, time, type Desk, type Job, type Question, type Skill } from '@/lib/data'
+import { day, match, GOAL, newerResume, NEXT_STEP, ownerStep, percent, posted, SENDING, STAGES, time, toGoal, type Desk, type Job, type Question, type Skill } from '@/lib/data'
 import { carryOn, know, newResume, reopen, reply, say, sentMyself, skip, track } from '@/lib/store'
 import { saveResume, useResume } from '@/lib/files'
 import { Decide } from './actions'
@@ -64,6 +64,7 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       <p><a href={j.apply_url} target="_blank" rel="noopener noreferrer">See the job on {j.company}'s site</a></p></section>}
     {m.all > 0 && <section><h2>Resume match: {percent(j)}%</h2><div className="bar" aria-hidden="true"><i style={{ width: `${percent(j)}%` }} /></div>
       <p>{m.have} of the {m.all} keywords in this job are on your resume. This is our own count, because employers don't publish their scores.</p>
+      <Goal desk={desk} job={j} />
       <Keywords desk={desk} job={j} /></section>}
 
       </>}
@@ -74,6 +75,14 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       {tab === 'History' && <section>{events.length === 0 && <p className="soft">Nothing has happened yet.</p>}<ul className="log">{events.map(e => <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}<time>{time(e.at)}</time></li>)}</ul></section>}
     </div></div>
   </article>
+}
+
+/** How far this resume is from the goal, and what holds it back. */
+function Goal({ desk, job }: { desk: Desk; job: Job }) {
+  const g = toGoal(job, desk.skills)
+  return <p className="goal">{g.need === 0 ? <><b>This resume has reached {GOAL}%.</b> Nothing more is needed.</>
+    : g.can ? <><b>{g.need} more skill{g.need > 1 ? 's' : ''} to reach {GOAL}%.</b> Click the ones you really know below, and this resume changes right away.</>
+      : <><b>This job can reach {g.best}% at most.</b> It also asks for {g.stuck.join(', ')}, which you have not confirmed you have.</>}</p>
 }
 
 /** The keywords of a job. One click on a missing one says "I know this", and a second click takes it back. */
