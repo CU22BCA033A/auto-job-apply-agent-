@@ -4,7 +4,7 @@ import { fits, key, scan, starts, years } from '../lib/boards.js'
 
 test('keeps entry-level security jobs in India', () => {
   for (const t of ['SOC Analyst L1', 'Associate Security Analyst', 'Cybersecurity Intern', 'Penetration Tester', 'Security Engineer I']) assert.ok(fits(t, 'Bengaluru'), t)
-  for (const t of ['Senior Security Engineer', 'Security Engineer II', 'SOC Analyst L2', 'Security Guard', 'Software Engineer', 'Manager, Cyber Risk', 'Securities Analyst']) assert.ok(!fits(t, 'Pune, India'), t)
+  for (const t of ['Senior Security Engineer', 'Security Engineer II', 'SOC Analyst L2', 'Security Guard', 'Software Engineer', 'Manager, Cyber Risk', 'SOC Functional Validation Engineer', 'Securities Analyst']) assert.ok(!fits(t, 'Pune, India'), t)
   assert.ok(!fits('SOC Analyst', 'Indianapolis, IN'))
 })
 test('reads the years asked for', () => {

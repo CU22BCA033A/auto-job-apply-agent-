@@ -22,7 +22,7 @@ const WORKABLE = ['proarch-3']
 
 const ROLE = /\b(cyber\w*|security|infosec|soc|vapt|pen(etration)?[ -]?test\w*|threat|incident response|grc|forensics?|malware|vulnerability|red team|blue team|appsec|devsecops|siem|dlp|iam)\b/i
 const SENIOR = /\b(senior|sr|lead|leader|principal|staff|manager|mgr|head|director|architect|president|vp|avp|chief|ciso|expert|specialist ii+|i{2,3}|iv|[2-9]|l[2-9])\b/i
-const OTHER = /\b(guard|physical|data cent(?:er|re) security|officer|social security|food|securities|sales|account executive|marketing|recruiter|counsel)\b/i
+const OTHER = /\b(guard|physical|data cent(?:er|re) security|officer|social security|food|securities|sales|account executive|marketing|recruiter|counsel|validation|verification|silicon|rtl|soc design)\b/i
 const INDIA = /\b(india|bengaluru|bangalore|mumbai|navi mumbai|pune|hyderabad|chennai|delhi|noida|gurgaon|gurugram|kolkata|kochi|coimbatore|ahmedabad|jaipur|trivandrum|thiruvananthapuram|indore|mysuru|mysore|mangalore|nagpur|chandigarh|mohali)\b/i
 export const fits = (title, place) => ROLE.test(title) && !SENIOR.test(title) && !OTHER.test(title) && INDIA.test(place)
 
