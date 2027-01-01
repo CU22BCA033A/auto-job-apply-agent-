@@ -109,3 +109,14 @@ export const newResume = (id: number) =>
   save(job(id, j => ({ approved_resume: j.resume, approved_base: null, approved_at: now() })), call('approve_new_resume', { job: id }))
 export const addLead = (link: string) =>
   save(d => ({ ...d, leads: [{ id: -Date.now(), url: link, status: 'waiting', reason: '' }, ...d.leads] }), () => db().from('leads').insert({ url: link }))
+/** Looks through the company career sites now. New openings wait as links until Claude has opened them. */
+export async function checkAgain() {
+  try {
+    const { data: { session } } = await db().auth.getSession()
+    if (!session) return signedOut()
+    const r = await fetch('/api/check', { method: 'POST', headers: { authorization: `Bearer ${session.access_token}` } }), a = await r.json()
+    if (!r.ok) return say(a.text, { bad: true })
+    await load()
+    say(a.added ? `${a.added} new job${a.added === 1 ? '' : 's'} found on ${a.sites} company sites.` : `Nothing new on ${a.sites} company sites. ${a.seen} openings checked.`)
+  } catch { say('The check did not finish. Try again in a minute.', { bad: true }) }
+}

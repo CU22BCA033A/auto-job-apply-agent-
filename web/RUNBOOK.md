@@ -38,7 +38,7 @@ A job left on `applying` for over an hour was interrupted. Treat it as `check`, 
 
 ## 2. Links the owner added
 
-Check each row in `leads` with `status = 'waiting'`. Add the job, or set `not suitable` with a short reason.
+Check each row in `leads` with `status = 'waiting'`. Add the job, or set `not suitable` with a short reason. A link whose `reason` holds ` | ` came from the **Check again** button, which reads the public job lists in `lib/boards.js`: a title and place that fit, and at most 1 year asked when the text names years. Open each one before you add it. The `activity` row of a check names the sites that gave no answer after `//`: repair or remove them in `lib/boards.js`.
 
 ## 3. Search
 

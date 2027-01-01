@@ -50,6 +50,11 @@ export const time = (d: string) => {
   const at = new Date(d), t = at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: TZ }).toUpperCase()
   return at.toLocaleDateString('en-CA', { timeZone: TZ }) === today() ? `today, ${t}` : `${day(d)}, ${t}`
 }
+export const ago = (d: string) => {
+  const m = Math.max(0, Math.floor((Date.now() - Date.parse(d)) / 6e4)), h = Math.floor(m / 60), n = Math.floor(h / 24)
+  const say = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'} ago`
+  return m < 1 ? 'just now' : m < 60 ? say(m, 'minute') : h < 24 ? say(h, 'hour') : say(n, 'day')
+}
 export const daysTo = (d: string) => Math.round((Date.parse(d) - Date.parse(today())) / 864e5)
 export const deadline = (j: Pick<Job, 'closes'>) => {
   if (!j.closes) return ''

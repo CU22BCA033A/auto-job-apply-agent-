@@ -81,3 +81,4 @@ nav{position:fixed;inset:auto 0 0;z-index:10;grid-template-columns:repeat(5,minm
 .job header,.heroname{grid-template-columns:auto minmax(0,1fr)}.job header .match,.heroname .match{display:none}.badge.big{width:50px;height:50px;font-size:18px;border-radius:14px;align-self:start}
 .todo li{grid-template-columns:44px minmax(0,1fr)}.todo .acts{grid-column:1/-1}.hero .btn,.panel .acts .btn,.todo .acts .btn{flex:1 1 auto}.pane{padding-bottom:120px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.searched{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:6px}.searched p{margin:0;display:grid;gap:2px}.searched p span{font-size:.92em}

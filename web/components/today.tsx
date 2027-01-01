@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, time, urgent, wanted, type Desk, type Job, type Sort } from '@/lib/data'
-import { addLead, say, sentMyself } from '@/lib/store'
+import { ago, day, daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, time, urgent, wanted, type Desk, type Job, type Sort } from '@/lib/data'
+import { addLead, checkAgain, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
 import { keep, recall } from './jobs'
 import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
@@ -20,7 +20,7 @@ export function Today({ desk }: { desk: Desk }) {
 
   return <>
     <header className="head"><h1>{first ? `Hello, ${first[0].toUpperCase() + first.slice(1).toLowerCase()}` : 'Today'}</h1>
-      <p>{search ? `Claude last searched ${time(search.at)}. ${search.looked_at} openings checked, ${search.added} added.` : 'The first search has not run yet.'}</p></header>
+      <Searched search={search} check={activity.find(e => e.who === 'You' && e.what.startsWith('Checked '))} /></header>
 
     <ol className="flow" aria-label="Where your jobs are">
       {([['To decide', fresh.length, '/jobs', ''], ['With Claude', queue.length, '/jobs?show=claude', ''], ['Needs you', stuck.length, '/jobs?show=needs_you', stuck.length ? 'due' : ''], ['Submitted', sent.length, '/applications', ''], ['Interview or offer', talks, '/applications', '']] as const)
@@ -28,6 +28,7 @@ export function Today({ desk }: { desk: Desk }) {
     </ol>
 
     <div className="cols"><div>
+      <JustFound links={leads.filter(l => l.status === 'waiting' && l.reason)} />
       {stuck.length > 0 && <section><div className="listhead"><h2>Needs you</h2>
         <label><span>Sort by</span><select value={sort} onChange={e => { const s = e.target.value as Sort; setSort(s); keep({ ...recall(), sort: s }) }}>{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div><ul className="todo">{stuck.map(j => (
         <li key={j.id}><Badge name={j.company} /><div className="what"><strong><A href={`/jobs/${j.id}`}>{j.role}</A></strong><span>{j.company} · {j.location}</span><span className="when">{posted(j)}<Closing job={j} /></span></div>
@@ -52,11 +53,30 @@ export function Today({ desk }: { desk: Desk }) {
       {queue.length > 0 && <section className="card"><h2>{queue.length} waiting for Claude</h2><p className="soft">{NEXT_STEP}</p>
         <ul className="plain">{queue.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}
       {chase.length > 0 && <section className="card"><h2>Follow up</h2><ul className="plain">{chase.map(j => <li key={j.id}><A href={`/jobs/${j.id}`}>{j.company}</A><span>{j.role}</span></li>)}</ul></section>}
-      <Lead waiting={leads.filter(l => l.status === 'waiting').length} no={leads.filter(l => l.status === 'not suitable').slice(0, 2)} />
+      <Lead waiting={leads.filter(l => l.status === 'waiting' && !l.reason).length} no={leads.filter(l => l.status === 'not suitable').slice(0, 2)} />
       <section><h2>Latest activity</h2><ul className="log">{activity.slice(0, 7).map(e => { const j = jobs.find(x => x.id === e.job_id); return (
-        <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}{j && <>: <A href={`/jobs/${j.id}`}>{j.company}</A></>}<time>{time(e.at)}</time></li>) })}</ul></section>
+        <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + seen(e.what).slice(1)}{j && <>: <A href={`/jobs/${j.id}`}>{j.company}</A></>}<time>{time(e.at)}</time></li>) })}</ul></section>
     </div></div>
   </>
+}
+
+const seen = (what: string) => what.split(' // ')[0]
+function Searched({ search, check }: { search: Desk['search']; check?: { at: string; what: string } }) {
+  const [busy, set] = useState(false), last = [search?.at, check?.at].filter(x => x !== undefined).sort().at(-1)
+  return <div className="searched"><p><strong>{last ? `Last job search: ${ago(last)}` : 'The first search has not run yet'}</strong>
+    {search && <span>Claude searched {ago(search.at)}: {search.looked_at} openings, {search.added} added.</span>}
+    {check && <span>You {check.what[0].toLowerCase() + seen(check.what).slice(1)}, {ago(check.at)}.</span>}</p>
+    <button className="btn" disabled={busy} onClick={async () => { set(true); await checkAgain(); set(false) }}>{busy ? 'Checking company sites' : 'Check again'}</button>
+    {busy && <span className="soft" role="status">This can take a minute. You can keep using the page.</span>}</div>
+}
+
+/** Openings from "Check again". They have no resume yet, because Claude has not opened them. */
+function JustFound({ links }: { links: Desk['leads'] }) {
+  return links.length > 0 && <section><h2>Just found <span className="soft">{links.length}</span></h2>
+    <p className="soft">Claude opens each one at the next search, checks that it suits you, and prepares a resume.</p>
+    <ul className="rows">{links.map(l => { const part = l.reason.split(' | '), at = part.at(-1)!.startsWith('posted ') ? part.pop()!.slice(7) : '', [title, company, ...place] = part; return (
+      <li key={l.id}><a className="row" href={l.url} target="_blank" rel="noreferrer"><Badge name={company ?? title} />
+        <span className="what"><strong>{title}</strong><span>{[company, ...place].filter(Boolean).join(' · ')}</span><span className="when">{at ? `Posted ${day(at)}` : 'Posting date not known'}</span></span></a></li>) })}</ul></section>
 }
 
 function Lead({ waiting, no }: { waiting: number; no: { id: number; reason: string }[] }) {
