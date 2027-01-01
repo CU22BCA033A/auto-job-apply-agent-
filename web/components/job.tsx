@@ -5,9 +5,12 @@ import { carryOn, know, newResume, reopen, reply, say, sentMyself, skip, track }
 import { saveResume, useResume } from '@/lib/files'
 import { Decide } from './actions'
 import { Paper } from './paper'
-import { A, Badge, Closing, Copy, Icon, Match, Status, Sure } from './ui'
+import { A, Badge, Closing, Copy, Icon, Status, Sure } from './ui'
+
+const TABS = ['Overview', 'Resume', 'Answers', 'History'] as const
 
 export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: () => void }) {
+  const [tab, show] = useState<(typeof TABS)[number]>('Overview')
   const base = desk.profile!.resume, pdf = useResume(j, base), m = match(j)
   const asks = desk.questions.filter(q => q.job_id === j.id && !q.answer), general = desk.questions.filter(q => q.job_id === null && !q.answer).length
   const events = desk.activity.filter(e => e.job_id === j.id).slice(0, 30), own = j.approved_resume ?? j.resume
@@ -18,9 +21,9 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
   const there = (href: string) => <a className="btn main" href={href} target="_blank" rel="noopener noreferrer">Open their page</a>
 
   return <article className="job">
-    <A href="/jobs" className="back"><Icon name="back" />All jobs</A>
     <header><Badge name={j.company} big /><div><h1>{j.role}</h1><p>{j.company} · {j.location}</p>
-      <p className="when">{posted(j)}<Closing job={j} /><Status job={j} /></p></div><Match job={j} big /></header>
+      <p className="when">{posted(j)}<Closing job={j} /><Status job={j} /></p></div></header>
+    <div className="jobcols"><div className="do">
 
     {j.status === 'new' && <section className="panel"><h2>Should Claude apply for you?</h2>
       <p>{j.needs_account
@@ -33,12 +36,12 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       <Decide job={j} base={base} then={next} /></section>}
 
     {j.status === 'approved' && <section className="panel"><h2>Approved{j.approved_at && ` ${time(j.approved_at)}`}</h2>
-      <p>{ownerStep(j) ? `${ownerStep(j)} Download the resume here, and submit it on their page with the answers below.` : NEXT_STEP} {!SENDING && "If you don't want to wait, submit it yourself with the resume and answers here."}</p>
+      <p>{ownerStep(j) ? `${ownerStep(j)} Download the resume here, and submit it on their page with the texts under Answers.` : NEXT_STEP} {!SENDING && "If you don't want to wait, submit it yourself with the resume and answers here."}</p>
       <div className="acts">{(!SENDING || ownerStep(j)) && there(j.apply_url)}{mine('I submitted it')}{back('Take back my approval')}</div></section>}
     {j.status === 'applying' && <section className="panel"><h2>Claude is applying now</h2><p>This page updates by itself when it is done.</p></section>}
 
     {j.status === 'needs_you' && <section className="panel turn"><h2>Your turn</h2>
-      {j.needs_url ? <>{ownerStep(j) && <p>{ownerStep(j)}</p>}<ol className="steps"><li><button className="link" onClick={get}>Download your resume</button> for this job.</li><li>Open {j.company}'s page, and fill it in with the answers below.</li><li>Submit it there, then press "I submitted it" here.</li></ol>
+      {j.needs_url ? <>{ownerStep(j) && <p>{ownerStep(j)}</p>}<ol className="steps"><li><button className="link" onClick={get}>Download your resume</button> for this job.</li><li>Open {j.company}'s page, and fill it in with the texts under Answers.</li><li>Submit it there, then press "I submitted it" here.</li></ol>
         <div className="acts">{there(j.needs_url)}{mine('I submitted it')}{pass}</div></>
         : <><p>{j.needs}</p><p>{asks.length ? 'Answer below, then let Claude continue.' : 'Everything is answered. Claude can continue.'}</p>{asks.map(q => <Ask key={q.id} q={q} />)}
           <div className="acts">{asks.length === 0 && <button className="btn main" onClick={() => carryOn(j.id)}>Continue applying</button>}{pass}</div></>}</section>}
@@ -53,20 +56,23 @@ export function JobView({ desk, job: j, next }: { desk: Desk; job: Job; next: ()
       <p>You approved an older version. The new one uses more of the words in this job's description, and matches {m.have} of {m.all} keywords.</p>
       <div className="acts"><button className="btn main" onClick={() => { newResume(j.id).then(ok => ok && say(`${j.company} now gets the new resume.`)) }}>Use the new resume</button></div></section>}
 
+    {j.status === 'new' && <div className="acts quiet">{mine('I already applied to this')}</div>}
+    </div><div className="about">
+      <div className="tabs line" role="group" aria-label="About this job">{TABS.map(t => <button key={t} type="button" aria-pressed={tab === t} onClick={() => show(t)}>{t}</button>)}</div>
+      {tab === 'Overview' && <>
+    {j.gap && <section><h2>Good to know</h2><p className="read">{j.gap}</p>{j.status_checked && <p className="read soft">{j.status_checked}</p>}
+      <p><a href={j.apply_url} target="_blank" rel="noopener noreferrer">See the job on {j.company}'s site</a></p></section>}
     {m.all > 0 && <section><h2>Resume match: {percent(j)}%</h2><div className="bar" aria-hidden="true"><i style={{ width: `${percent(j)}%` }} /></div>
       <p>{m.have} of the {m.all} keywords in this job are on your resume. This is our own count, because employers don't publish their scores.</p>
       <Keywords desk={desk} job={j} /></section>}
 
-    <section className="sheet"><div><h2>Resume for this job</h2></div>
-      <div className="acts"><a className="btn" href={pdf} target="_blank" aria-disabled={!pdf}>Read the PDF</a><button className="btn" onClick={get}>Download</button></div>
-      <Paper base={j.approved_base ?? base} job={own} words={j.covered} /></section>
-
-    {j.gap && <section><h2>Good to know</h2><p className="read">{j.gap}</p>{j.status_checked && <p className="read soft">{j.status_checked}</p>}
-      <p><a href={j.apply_url} target="_blank" rel="noopener noreferrer">See the job on {j.company}'s site</a></p></section>}
-    <section><h2>{j.status === 'submitted' && !j.by_owner ? 'Answers that were sent' : 'Answers to send'}</h2>
-      <dl className="answers">{Object.entries(j.approved_answers ?? j.all_answers).map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd><Copy text={a} label={q} /></div>)}</dl></section>
-    {events.length > 0 && <section><h2>History</h2><ul className="log">{events.map(e => <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}<time>{time(e.at)}</time></li>)}</ul></section>}
-    {j.status === 'new' && <div className="acts">{mine('I already applied to this')}</div>}
+      </>}
+      {tab === 'Resume' && <section><div className="acts"><a className="btn" href={pdf} target="_blank" aria-disabled={!pdf}>Read the PDF</a><button className="btn" onClick={get}>Download</button></div>
+      <Paper base={j.approved_base ?? base} job={own} words={j.covered} /></section>}
+      {tab === 'Answers' && <section><h2>{j.status === 'submitted' && !j.by_owner ? 'These answers were sent' : 'These answers go to the employer'}</h2>
+      <dl className="answers">{Object.entries(j.approved_answers ?? j.all_answers).map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd><Copy text={a} label={q} /></div>)}</dl></section>}
+      {tab === 'History' && <section>{events.length === 0 && <p className="soft">Nothing has happened yet.</p>}<ul className="log">{events.map(e => <li key={e.id} className={e.who === 'You' ? 'you' : ''}><b>{e.who}</b> {e.what[0].toLowerCase() + e.what.slice(1)}<time>{time(e.at)}</time></li>)}</ul></section>}
+    </div></div>
   </article>
 }
 

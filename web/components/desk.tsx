@@ -30,7 +30,7 @@ export function Desk() {
     <aside><A href="/" className="brand"><Logo />Job desk</A>
       <nav aria-label="Main">{PAGES.map(([href, label, icon]) => <A key={href} href={href} aria-current={here && part === href ? 'page' : undefined}><Icon name={icon} /><span>{label}</span>{count[href] ? <b>{count[href]}</b> : null}</A>)}</nav>
       <button className="out" onClick={signOut}>Sign out</button></aside>
-    <main className={part === '/jobs' ? 'full' : ''}>
+    <main>
       {offline && <p className="offline" role="status">You are offline, or the database is not answering. This is the last saved copy. Please don't sign out. <Backup /></p>}
       {!here || !desk ? <Skeleton /> : part === '/jobs' ? <Jobs desk={desk} id={id} /> : part === '/applications' ? <Applications desk={desk} /> : part === '/skills' ? <Skills desk={desk} /> : part === '/details' ? <Details desk={desk} /> : <Today desk={desk} />}
     </main>

@@ -35,11 +35,15 @@ export function Match({ job, big }: { job: Job; big?: boolean }) {
 export const Status = ({ job }: { job: Job }) => <em className={`tag ${TONE[job.status]}`}>{job.status === 'submitted' ? job.stage ?? 'Submitted' : LABEL[job.status]}</em>
 export const Closing = ({ job }: { job: Job }) => deadline(job) && ['new', 'approved', 'needs_you'].includes(job.status) ? <em className="tag due">{deadline(job)}</em> : null
 
-export function JobRow({ job, active, status = true }: { job: Job; active?: boolean; status?: boolean }) {
-  return <A href={`/jobs/${job.id}`} className={`row${active ? ' on' : ''}`}>
+export function JobRow({ job, wide, status = true }: { job: Job; wide?: boolean; status?: boolean }) {
+  const state = <><Closing job={job} />{status && job.status !== 'new' && <Status job={job} />}</>
+  if (wide) return <A href={`/jobs/${job.id}`} className="row"><Badge name={job.company} />
+    <span className="what"><strong>{job.role}</strong><span>{job.company}</span></span>
+    <span className="where">{job.location}</span><span className="when">{posted(job)}{state}</span><Match job={job} /></A>
+  return <A href={`/jobs/${job.id}`} className="row">
     <Badge name={job.company} />
     <span className="what"><strong>{job.role}</strong><span>{job.company} · {job.location}</span>
-      <span className="when">{posted(job)}<Closing job={job} />{status && job.status !== 'new' && <Status job={job} />}</span></span>
+      <span className="when">{posted(job)}{state}</span></span>
     <Match job={job} /></A>
 }
 
@@ -60,6 +64,7 @@ const PATHS = {
   plus: 'M12 5.500v13M5.500 12h13',
   check: 'M5 12.500l4.500 4.500L19 7.500',
   back: 'M14.500 5.500 8 12l6.500 6.500',
+  next: 'M9.500 5.500 16 12l-6.500 6.500',
 }
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
 /** Three resumes, the front one approved. */

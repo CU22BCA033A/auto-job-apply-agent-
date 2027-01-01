@@ -13,6 +13,6 @@ export function Decide({ job, base, then }: { job: Job; base: unknown; then?: ()
     if (!job.needs_account) then?.()
   }
   const no = () => { skip(job.id).then(ok => ok && say(`Skipped ${job.company}.`, { undo: () => reopen(job.id) })); then?.() }
-  return <div className="acts"><button className="btn main big" onClick={yes}>{job.needs_account ? 'Approve and open their page' : ownerStep(job) ? 'Approve' : 'Approve, apply for me'}</button>
-    <button className="btn big" onClick={no}>Skip</button></div>
+  return <div className="acts"><button className="btn main" onClick={yes}>{job.needs_account ? 'Approve and open their page' : ownerStep(job) ? 'Approve' : 'Approve, apply for me'}</button>
+    <button className="btn" onClick={no}>Skip</button></div>
 }
