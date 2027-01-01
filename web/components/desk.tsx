@@ -8,7 +8,7 @@ import { Ask } from './job'
 import { Skills } from './skills'
 import { Jobs } from './jobs'
 import { Today } from './today'
-import { A, Badge, Icon, Logo } from './ui'
+import { A, Art, Badge, Icon, Logo } from './ui'
 
 const PAGES = [['/', 'Today', 'today'], ['/jobs', 'Jobs', 'jobs'], ['/applications', 'Applications', 'sent'], ['/skills', 'Skills', 'skills'], ['/details', 'My details', 'me']] as const
 
@@ -44,7 +44,7 @@ function Note({ text, bad, undo }: { text: string; bad?: boolean; undo?: () => v
 }
 const Skeleton = () => <div className="loading" role="status" aria-label="Loading"><i /><i /><i /><i /></div>
 const Gate = ({ title, text, children }: { title: string; text: string; children: React.ReactNode }) =>
-  <main className="gate"><div className="gatebox"><Logo /><h1>{title}</h1><p>{text}</p>{children}</div></main>
+  <main className="gate"><Art /><div className="gatebox"><Logo /><h1>{title}</h1><p>{text}</p>{children}</div></main>
 
 /** Saves this browser's copy of everything as a file, so that a lost database can be filled again. */
 function Backup() {

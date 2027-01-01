@@ -4,7 +4,7 @@ import { ago, day, daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, ti
 import { addLead, checkAgain, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
 import { keep, recall } from './jobs'
-import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
+import { A, Art, Badge, Closing, JobRow, Match, Sure } from './ui'
 
 export function Today({ desk }: { desk: Desk }) {
   const { jobs, questions, activity, search, leads } = desk
@@ -19,13 +19,12 @@ export function Today({ desk }: { desk: Desk }) {
   const m = top && match(top)
 
   return <>
-    <header className="head"><h1>{first ? `Hello, ${first[0].toUpperCase() + first.slice(1).toLowerCase()}` : 'Today'}</h1>
-      <Searched search={search} check={activity.find(e => e.who === 'You' && e.what.startsWith('Checked '))} /></header>
-
+    <header className="head"><Art /><h1>{first ? `Hello, ${first[0].toUpperCase() + first.slice(1).toLowerCase()}` : 'Today'}</h1>
+      <Searched search={search} check={activity.find(e => e.who === 'You' && e.what.startsWith('Checked '))} />
     <ol className="flow" aria-label="Where your jobs are">
       {([['To decide', fresh.length, '/jobs', ''], ['With Claude', queue.length, '/jobs?show=claude', ''], ['Needs you', stuck.length, '/jobs?show=needs_you', stuck.length ? 'due' : ''], ['Submitted', sent.length, '/applications', ''], ['Interview or offer', talks, '/applications', '']] as const)
         .map(([name, n, href, tone]) => <li key={name} className={tone}><A href={href}><b>{n}</b>{name}</A></li>)}
-    </ol>
+    </ol></header>
 
     <div className="cols"><div>
       <JustFound links={leads.filter(l => l.status === 'waiting' && l.reason)} />

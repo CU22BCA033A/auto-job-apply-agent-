@@ -62,4 +62,10 @@ const PATHS = {
   back: 'M14.500 5.500 8 12l6.500 6.500',
 }
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
+/** Three resumes, the front one approved. */
+export const Art = () => <svg className="art" viewBox="0 0 520 250" aria-hidden="true">{([['#3d55f5', 15, 352, 30], ['#8797ff', 3, 262, 34], ['#fff', -9, 172, 62]] as [string, number, number, number][]).map(([c, r, x, y]) => <g key={c} transform={`translate(${x} ${y}) rotate(${r})`}>
+  <rect x="9" y="12" width="170" height="240" rx="12" fill="#0b1142" opacity=".28" /><rect width="170" height="240" rx="12" fill={c} />
+  <g fill={c === '#fff' ? '#c9d1ff' : '#ffffff40'}><rect x="20" y="58" width="130" height="7" rx="3.5" /><rect x="20" y="74" width="112" height="7" rx="3.5" /><rect x="20" y="104" width="130" height="7" rx="3.5" /><rect x="20" y="120" width="92" height="7" rx="3.5" /><rect x="20" y="150" width="124" height="7" rx="3.500" /></g>
+  <rect x="20" y="24" width="84" height="14" rx="5" fill={c === '#fff' ? '#1f37dc' : '#ffffff66'} /></g>)}
+  <circle cx="338" cy="92" r="33" fill="#0b1142" opacity=".28" /><circle cx="334" cy="86" r="33" fill="#ffb52b" /><path d="M319 87l10.500 10.500L350 75" fill="none" stroke="#0b1142" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg>
 export const Logo = () => <svg className="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><path d="M9 16.500l5 5 9-11" /></svg>

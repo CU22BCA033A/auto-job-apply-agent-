@@ -20,7 +20,7 @@ export type Desk = {
 }
 
 /* True while a schedule picks up approved jobs and sends them, as in RUNBOOK.md. */
-export const SENDING: boolean = false
+export const SENDING: boolean = true
 export const NEXT_STEP = SENDING ? 'Claude checks for approved jobs every hour, and sends the ones it can.'
   : 'Automatic sending is paused right now, so nothing is being sent.'
 
