@@ -15,7 +15,7 @@ const WORKDAY = list(`nttlimited.wd3/ntt_careers pwc.wd3/Global_Experienced_Care
 // Start-ups and mid-size companies, on the job list services they use
 const GREENHOUSE = list(`cloudsek groww hackerrank inmobi glance commvault purestorage razorpaysoftwareprivatelimited sumologic twilio zscaler
   gitlab cloudflare databricks datadog mongodb okta rubrik stripe coinbase netskope tanium newrelic elastic druva`)
-const LEVER = list('uvcyber cred meesho paytm zeta mindtickle hevodata jumpcloud fampay 100ms epifi binance')
+const LEVER = list('uvcyber bolster sophos saviynt jobgether cred meesho paytm zeta mindtickle hevodata jumpcloud fampay 100ms epifi binance')
 const ASHBY = list('atlan bolna composio ema lyzr plotlineso sarvam SigNoz snowflake')
 const SMART = list('Eurofins Visa BoschGroup ServiceNow Experian Freshworks WesternDigital NielsenIQ')
 const WORKABLE = ['proarch-3']
