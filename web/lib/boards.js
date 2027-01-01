@@ -1,4 +1,4 @@
-// "Check again": reads the public job lists of company career sites and keeps entry-level security jobs in India.
+// "Search now": reads the public job lists of company career sites and keeps entry-level security jobs in India.
 // Only lists that companies publish for everybody are read. Claude still opens each job before it joins the board.
 const list = s => s.trim().split(/\s+/)
 // tenant.server/site of career sites that run on Workday, mostly large international companies

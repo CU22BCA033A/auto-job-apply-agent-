@@ -4,7 +4,7 @@ import { ago, day, daysTo, deadline, match, NEXT_STEP, posted, SORTS, sorter, ti
 import { addLead, checkAgain, say, sentMyself } from '@/lib/store'
 import { Decide } from './actions'
 import { keep, recall } from './jobs'
-import { A, Art, Badge, Closing, JobRow, Match, Sure } from './ui'
+import { A, Badge, Closing, JobRow, Match, Sure } from './ui'
 
 export function Today({ desk }: { desk: Desk }) {
   const { jobs, questions, activity, search, leads } = desk
@@ -19,7 +19,7 @@ export function Today({ desk }: { desk: Desk }) {
   const m = top && match(top)
 
   return <>
-    <header className="head"><Art /><h1>{first ? `Hello, ${first[0].toUpperCase() + first.slice(1).toLowerCase()}` : 'Today'}</h1>
+    <header className="head home"><h1>{first ? `Hello, ${first[0].toUpperCase() + first.slice(1).toLowerCase()}` : 'Today'}</h1>
       <Searched search={search} check={activity.find(e => e.who === 'You' && e.what.startsWith('Checked '))} />
     <ol className="flow" aria-label="Where your jobs are">
       {([['To decide', fresh.length, '/jobs', ''], ['With Claude', queue.length, '/jobs?show=claude', ''], ['Needs you', stuck.length, '/jobs?show=needs_you', stuck.length ? 'due' : ''], ['Submitted', sent.length, '/applications', ''], ['Interview or offer', talks, '/applications', '']] as const)
@@ -60,16 +60,14 @@ export function Today({ desk }: { desk: Desk }) {
 }
 
 const seen = (what: string) => what.split(' // ')[0]
-function Searched({ search, check }: { search: Desk['search']; check?: { at: string; what: string } }) {
+function Searched({ search, check }: { search: Desk['search']; check?: { at: string } }) {
   const [busy, set] = useState(false), last = [search?.at, check?.at].filter(x => x !== undefined).sort().at(-1)
-  return <div className="searched"><p><strong>{last ? `Last job search: ${ago(last)}` : 'The first search has not run yet'}</strong>
-    {search && <span>Claude searched {ago(search.at)}: {search.looked_at} openings, {search.added} added.</span>}
-    {check && <span>You {check.what[0].toLowerCase() + seen(check.what).slice(1)}, {ago(check.at)}.</span>}</p>
-    <button className="btn" disabled={busy} onClick={async () => { set(true); await checkAgain(); set(false) }}>{busy ? 'Checking company sites' : 'Check again'}</button>
-    {busy && <span className="soft" role="status">This can take a minute. You can keep using the page.</span>}</div>
+  return <div className="searched"><p role="status">{busy ? <><span>Searching company sites</span><strong>This can take a minute</strong></>
+    : <><span>Last search</span><strong title={last && time(last)}>{last ? ago(last) : 'Not yet'}</strong></>}</p>
+    <button className="btn" disabled={busy} onClick={async () => { set(true); await checkAgain(); set(false) }}>Search now</button></div>
 }
 
-/** Openings from "Check again". They have no resume yet, because Claude has not opened them. */
+/** Openings from "Search now". They have no resume yet, because Claude has not opened them. */
 function JustFound({ links }: { links: Desk['leads'] }) {
   return links.length > 0 && <section><h2>Just found <span className="soft">{links.length}</span></h2>
     <p className="soft">Claude opens each one at the next search, checks that it suits you, and prepares a resume.</p>

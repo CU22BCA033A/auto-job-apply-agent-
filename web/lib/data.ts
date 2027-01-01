@@ -29,7 +29,7 @@ export const ownerStep = (j: Pick<Job, 'company' | 'apply_url' | 'needs_account'
   const host = /^https?:\/\/([^/?#]+)/.exec(j.apply_url)?.[1] ?? '', at = (h: string) => host === h || host.endsWith(`.${h}`)
   if (at('keka.com') || (at('zohorecruit.in') && j.company === 'Kratikal')) return `The ${j.company} form ends with a picture check (CAPTCHA) that only you can do.`
   if (at('smartrecruiters.com')) return `The ${j.company} site doesn't let Claude fill in its form.`
-  if (at('o2intel.com')) return `${j.company} takes applications by email, so you send this one yourself.`
+  if (at('o2intel.com') || at('inspiredinfotech.com')) return `${j.company} takes applications by email, so you send this one yourself.`
   if (at('sechire.net')) return `Claude could not open the ${j.company} form.`
   return j.needs_account ? `${j.company} only takes applications from your own account.` : ''
 }
